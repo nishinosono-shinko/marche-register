@@ -2187,6 +2187,11 @@ function showToast(msg, isError) {
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
+// 圏外でも開けるようにする(sw.js)。ファイルを直接開いたときは何もしない
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
 renderHome();
 
 if (state.data.marches.length === 0) {
