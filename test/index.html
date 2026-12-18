@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="レジ テスト版">
+<meta name="apple-mobile-web-app-title" content="マルシェレジアプリ">
 <meta name="theme-color" content="#C5C9CB">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23C5C9CB'/%3E%3Ccircle cx='65' cy='90' r='22' fill='%23EF4A3F'/%3E%3Ccircle cx='115' cy='90' r='22' fill='%230F65C6'/%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<title>レジ テスト版</title>
+<title>マルシェレジアプリ</title>
 <style>
 /* ========================
    くらくらべ ブランドカラー v3
@@ -1109,14 +1109,6 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--accent-blue);
   border-radius: 50% 55% 45% 60% / 55% 45% 60% 50%;
 }
-/* テスト版の目印 */
-body::after {
-  content: 'テスト版';
-  position: fixed; left: 0; bottom: 0; z-index: 2000;
-  background: var(--accent-red); color: #fff;
-  font-size: 12px; font-weight: 700; padding: 3px 10px;
-  pointer-events: none;
-}
 </style>
 </head>
 <body>
@@ -1129,7 +1121,7 @@ body::after {
         <span class="brand-dot red"></span>
         <span class="brand-dot blue"></span>
       </span>
-      <span>マルシェレジアプリ（テスト版）</span>
+      <span>マルシェレジアプリ</span>
     </h1>
     <button class="menu-btn" onclick="showAllStats()">📊</button>
   </div>
@@ -1314,7 +1306,7 @@ body::after {
 </div>
 
 <script>
-const STORAGE_KEY = 'marche-pos-TEST'; // テスト版: 本番の売上データとは別の場所に保存する
+const STORAGE_KEY = 'marche-pos-TEST'; // 名前は変えないこと: 変えると登録済みの商品や売上が見えなくなる
 
 function loadData() {
   try {
