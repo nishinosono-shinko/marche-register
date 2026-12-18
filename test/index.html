@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="レジ テスト版">
+<meta name="theme-color" content="#C5C9CB">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23C5C9CB'/%3E%3Ccircle cx='65' cy='90' r='22' fill='%23EF4A3F'/%3E%3Ccircle cx='115' cy='90' r='22' fill='%230F65C6'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
+<title>レジ テスト版</title>
+<style>
+/* ========================
+   くらくらべ ブランドカラー v3
+   パッケージ忠実版
+   ======================== */
+:root {
+  /* パッケージそのものの色 */
+  --pkg-gray: #C5C9CB;          /* 箱のグレー */
+  --pkg-gray-light: #D4D8DA;    /* 箱の明るい面 */
+  --pkg-gray-shadow: #A8ACAE;   /* 箱の影 */
+
+  /* 画面の基本トーン */
+  --bg-base: #DCDFE1;           /* 背景: 机の色に近い */
+  --bg-card: #F4F5F6;           /* カード: パッケージより少し明るく */
+  --bg-soft: #C8CCCE;           /* やわらかいグレー */
+  --bg-deep: #2E3133;           /* 濃いグレー(箱と対比) */
+
+  /* テキスト */
+  --text-primary: #1F2224;      /* 濃いグレー(ほぼ黒) */
+  --text-secondary: #5A6064;    /* 中間 */
+  --text-muted: #8A9094;        /* 薄め */
+  --text-on-pkg: #4A5054;       /* パッケージの上に乗る文字 */
+
+  /* 境界線 */
+  --border-light: #B8BDC0;
+  --border-medium: #9CA1A4;
+
+  /* アクセントカラー(シールの色) */
+  --accent-red: #EF4A3F;        /* シールの朱赤 */
+  --accent-red-deep: #D63B30;   /* 押されたとき */
+  --accent-blue: #0F65C6;       /* シールの青 */
+  --accent-blue-deep: #0A52A8;  /* 押されたとき */
+
+  --accent-red-soft: #FBDDD9;
+  --accent-blue-soft: #D6E4F4;
+}
+
+* {
+  box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
+  /* 連打・ピンチでの拡大を止める(スクロールだけ許可) */
+  touch-action: pan-x pan-y;
+}
+html, body { height: 100%; height: 100dvh; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;
+  letter-spacing: 0.02em;
+}
+button { font-family: inherit; cursor: pointer; }
+
+/* === 画面共通 === */
+.screen { display: none; height: 100vh; height: 100dvh; flex-direction: column; }
+.screen.active { display: flex; }
+
+.app-header {
+  background: var(--pkg-gray);
+  border-bottom: 1px solid var(--border-medium);
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+.app-header h1 {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+}
+.app-header .back-btn {
+  background: none; border: none; font-size: 13px; color: var(--text-on-pkg);
+  padding: 4px 8px; display: flex; align-items: center; gap: 4px;
+  letter-spacing: 0.08em;
+}
+.app-header .menu-btn {
+  background: none; border: none; font-size: 18px; color: var(--text-primary);
+  padding: 4px 8px; width: 36px; height: 36px;
+}
+
+/* === ホーム画面 === */
+#screen-home .content { flex: 1; overflow-y: auto; padding: 24px 16px; }
+.section-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin: 20px 0 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.section-label:first-child { margin-top: 0; }
+
+.marche-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 18px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+.marche-card:active { transform: scale(0.99); background: var(--pkg-gray-light); }
+.marche-card .name {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+  letter-spacing: 0.05em;
+}
+.marche-card .date {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  letter-spacing: 0.1em;
+}
+.marche-card .stats {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.marche-card .stats span { font-weight: 500; }
+.marche-card.active-marche {
+  border-left: 3px solid var(--accent-blue);
+  padding-left: 16px;
+}
+.marche-card.active-marche .badge {
+  display: inline-block;
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 1px;
+  margin-left: 10px;
+  vertical-align: middle;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+}
+
+.new-btn {
+  width: 100%;
+  padding: 18px;
+  background: var(--bg-deep);
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 28px;
+  letter-spacing: 0.15em;
+  transition: opacity 0.15s;
+}
+.new-btn:active { opacity: 0.85; }
+
+/* === 設定画面 === */
+#screen-setup .content { flex: 1; overflow-y: auto; padding: 20px 16px; }
+.setup-input-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 16px;
+  margin-bottom: 10px;
+}
+.setup-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px 90px 36px; gap: 8px; align-items: center; }
+.setup-row .col-label {
+  font-size: 9px;
+  color: var(--text-muted);
+  padding-bottom: 4px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.setup-input {
+  border: 1px solid var(--border-light);
+  border-radius: 1px;
+  padding: 10px 12px;
+  font-size: 16px; /* 16px未満だとiPadが入力時に自動で拡大する */
+  width: 100%;
+  background: #fff;
+  font-family: inherit;
+  color: var(--text-primary);
+  transition: all 0.15s;
+}
+.setup-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+.delete-btn {
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 1px;
+  width: 36px;
+  height: 40px;
+  font-size: 13px;
+  color: var(--accent-red);
+  transition: all 0.15s;
+}
+.delete-btn:active { background: var(--accent-red-soft); }
+.add-product-btn {
+  width: 100%;
+  padding: 14px;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-medium);
+  border-radius: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 8px;
+  letter-spacing: 0.1em;
+}
+.add-product-btn:active { background: var(--pkg-gray-light); }
+.start-register-btn {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  padding: 18px;
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 20px;
+  letter-spacing: 0.15em;
+  box-shadow: 0 -10px 20px rgba(220,223,225,0.9);
+}
+.start-register-btn:active { opacity: 0.85; }
+
+/* === レジ画面 === */
+#screen-register { background: var(--bg-base); }
+.register-header {
+  background: var(--pkg-gray);
+  border-bottom: 1px solid var(--border-medium);
+  padding: 14px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.register-stats {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--text-on-pkg);
+  align-items: baseline;
+  letter-spacing: 0.05em;
+}
+.register-stats .val {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.register-header-actions { display: flex; gap: 8px; }
+.icon-btn {
+  background: var(--pkg-gray-light);
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 11px 16px;
+  font-size: 14px;
+  color: var(--text-on-pkg);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.08em;
+}
+.icon-btn.active {
+  background: var(--accent-blue);
+  color: #fff;
+  border-color: var(--accent-blue);
+}
+.save-btn {
+  background: var(--bg-deep);
+  color: #fff;
+  border-color: var(--bg-deep);
+}
+.save-btn.saved {
+  background: #2C7A47;
+  border-color: #2C7A47;
+}
+
+.register-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  overflow: hidden;
+}
+.register-top {
+  flex: 0 0 auto;
+  min-height: 200px;
+  max-height: 36%;
+  overflow-y: auto;
+}
+.register-bottom {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  overflow: hidden;
+  min-height: 0;
+  max-height: 100%;
+}
+
+/* 商品グリッド */
+.products-pane { overflow-y: auto; padding: 4px; }
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.product-btn {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 18px 12px;
+  min-height: 100px;
+  text-align: left;
+  transition: all 0.1s;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.product-btn:active:not(.sold-out) {
+  transform: scale(0.97);
+  background: var(--accent-blue-soft);
+  border-color: var(--accent-blue);
+}
+.product-btn.sold-out {
+  opacity: 0.4;
+  background: var(--pkg-gray);
+  cursor: not-allowed;
+}
+.product-btn .pname {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #0F65C6;
+  letter-spacing: 0.05em;
+}
+.product-btn .pprice {
+  font-size: 15px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.product-btn .stock-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 12px;
+  padding: 3px 8px;
+  background: var(--pkg-gray-light);
+  color: var(--text-on-pkg);
+  border-radius: 1px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+  letter-spacing: 0.05em;
+}
+.product-btn .stock-badge.visible { opacity: 1; }
+.product-btn .stock-badge.low {
+  background: var(--accent-red);
+  color: #fff;
+}
+.product-btn .sold-label {
+  position: absolute;
+  top: 50%; right: 50%;
+  transform: translate(50%, -50%);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-red);
+  display: none;
+  background: rgba(255,255,255,0.92);
+  padding: 5px 16px;
+  border-radius: 1px;
+  letter-spacing: 0.2em;
+}
+.product-btn.sold-out .sold-label { display: block; }
+
+.empty-products {
+  text-align: center; padding: 40px 20px; color: var(--text-muted);
+  font-size: 12px; line-height: 1.8;
+}
+.empty-products button {
+  margin-top: 14px;
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: 1px;
+  padding: 11px 22px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+/* カートパネル */
+.cart-pane {
+  background: var(--bg-card);
+  border-radius: 2px;
+  border: 1px solid var(--border-light);
+  padding: 16px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  height: 100%;
+}
+.cart-scroll-area {
+  flex: 1 1 auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cart-fixed-bottom {
+  flex-shrink: 0;
+  padding-top: 8px;
+  border-top: 2px solid var(--border-light);
+  margin-top: 8px;
+}
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+.cart-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.cart-items {
+  min-height: 50px;
+  flex: 1 1 0;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+.cart-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+  gap: 8px;
+  flex-shrink: 0;
+}
+.cart-item:last-child { border-bottom: none; }
+.cart-item-name {
+  font-size: 18px;
+  flex: 1;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.qty-controls { display: flex; align-items: center; gap: 12px; }
+.qty-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-light);
+  background: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.qty-btn:active { background: var(--pkg-gray-light); }
+.qty-num {
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 26px;
+  text-align: center;
+  color: var(--text-primary);
+  font-feature-settings: "tnum";
+}
+.cart-item-sub {
+  font-size: 17px;
+  color: var(--text-secondary);
+  min-width: 80px;
+  text-align: right;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+.cart-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 16px;
+  padding: 30px 0;
+  letter-spacing: 0.08em;
+}
+
+.total-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.total-label {
+  font-size: 16px;
+  color: var(--text-muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.total-amount {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: 0;
+  font-feature-settings: "tnum";
+}
+
+.cash-section { margin-bottom: 10px; flex-shrink: 0; }
+.cash-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.cash-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.cash-display {
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 20px 22px;
+  font-size: 32px;
+  font-weight: 700;
+  text-align: right;
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  font-feature-settings: "tnum";
+}
+.pending-display {
+  background: var(--accent-blue-soft);
+  border: 1px solid var(--accent-blue);
+  border-radius: 1px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pending-label {
+  font-size: 10px;
+  color: var(--accent-blue-deep);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+.pending-amount {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-blue-deep);
+  font-feature-settings: "tnum";
+  flex: 1;
+  text-align: right;
+}
+.commit-btn {
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: 1px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.commit-btn:active { background: var(--accent-blue-deep); }
+.quick-cash-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.quick-cash-row button {
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 18px 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-feature-settings: "tnum";
+}
+.quick-cash-row button:active { background: var(--pkg-gray-light); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.key {
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 22px 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-feature-settings: "tnum";
+}
+.key:active { transform: scale(0.95); background: var(--pkg-gray-light); }
+.key.full {
+  background: var(--accent-blue-soft);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue-deep);
+  font-size: 22px;
+  letter-spacing: 0.05em;
+}
+
+/* 会計パネル: 高さが足りない画面ではテンキーだけが縮み、会計完了は必ず見える */
+.cash-pane .cash-section {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cash-pane .cash-label-row,
+.cash-pane .cash-display,
+.cash-pane .quick-cash-row { flex-shrink: 0; }
+.cash-pane .keypad {
+  flex: 0 1 350px;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.cash-pane .key { padding: 0; min-height: 0; line-height: 1; }
+/* おつり表示の場所を先に確保し、入力中にボタンの位置が動かないようにする */
+#change-wrap { flex-shrink: 0; min-height: 118px; }
+
+/* おつり / 不足表示 — シールの色をそのまま使う */
+.change-card {
+  margin-top: 12px;
+  padding: 18px;
+  border-radius: 2px;
+  background: var(--accent-blue);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.change-card.shortage {
+  background: var(--accent-red);
+}
+.change-card-label {
+  font-size: 13px;
+  color: rgba(255,255,255,0.9);
+  font-weight: 700;
+  margin-bottom: 6px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.change-card-amount {
+  font-size: 42px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum";
+}
+
+.cancel-btn {
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.1em;
+}
+.complete-btn {
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  padding: 20px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  transition: opacity 0.15s;
+}
+.complete-btn:disabled { background: var(--pkg-gray-shadow); color: var(--bg-base); }
+.complete-btn:active:not(:disabled) { background: var(--accent-blue-deep); }
+
+.toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: var(--accent-blue);
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+  z-index: 1000;
+  box-shadow: 0 4px 20px rgba(15,101,198,0.25);
+  letter-spacing: 0.15em;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error {
+  background: var(--accent-red);
+  box-shadow: 0 4px 20px rgba(239,74,63,0.25);
+}
+
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(31,34,36,0.55);
+  display: none; align-items: center; justify-content: center;
+  padding: 20px; z-index: 100;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: var(--bg-card);
+  border-radius: 2px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal h3 {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 20px;
+  letter-spacing: 0.15em;
+  color: var(--text-primary);
+  text-transform: uppercase;
+}
+.modal-field { margin-bottom: 14px; }
+.modal-field label {
+  display: block;
+  font-size: 9px;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-bottom: 6px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.modal-actions { display: flex; gap: 8px; margin-top: 20px; }
+.modal-actions button {
+  flex: 1;
+  padding: 12px;
+  border-radius: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  letter-spacing: 0.15em;
+}
+.btn-primary { background: var(--accent-blue); color: #fff; }
+.btn-secondary { background: var(--pkg-gray-light); color: var(--text-secondary); }
+
+/* お客様に見せるボタン(レジ画面) */
+.show-customer-btn {
+  width: 100%;
+  background: var(--bg-deep);
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  padding: 18px 20px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.show-customer-btn:active:not(:disabled) { opacity: 0.85; }
+.show-customer-btn:disabled { background: var(--pkg-gray-shadow); color: var(--bg-base); }
+
+/* === お客様画面: 合計金額だけを画面の真ん中に大きく出す === */
+#screen-customer {
+  background: var(--accent-blue);
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.customer-back {
+  position: absolute;
+  top: 0; left: 0;
+  background: none;
+  border: none;
+  padding: 16px 20px;
+  font-size: 14px;
+  color: rgba(255,255,255,0.75);
+}
+.customer-total {
+  position: relative; /* 「合計」の文字は上に浮かせ、金額そのものを画面の中央に置く */
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: 0;
+  font-feature-settings: "tnum";
+}
+.customer-total .clabel {
+  position: absolute;
+  bottom: 100%;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: 0.26em;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  margin-bottom: 0.3em;
+}
+
+/* 履歴・試食パネル */
+.modal.panel {
+  max-width: 660px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.modal.panel .panel-head h3 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: 0.08em; }
+.panel-summary { font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; flex-shrink: 0; }
+.panel-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+.panel-close {
+  background: var(--bg-deep);
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  padding: 12px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.panel .order-item { padding: 14px; font-size: 17px; }
+.panel .order-item .time { font-size: 14px; }
+.panel .order-item .items-line { color: var(--text-primary); font-weight: 600; line-height: 1.6; }
+.panel .order-item .total-line .amt { font-size: 18px; }
+.panel .order-item .total-line .meta { font-size: 13px; }
+.order-item .order-no { font-weight: 700; color: var(--accent-blue-deep); margin-right: 8px; }
+
+.tasting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 150px;
+  gap: 24px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.tasting-row:last-child { border-bottom: none; }
+.tasting-name { font-size: 17px; font-weight: 700; }
+.tasting-count { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-top: 3px; }
+.tasting-btn {
+  background: #fff;
+  border: 1px solid var(--border-medium);
+  border-radius: 2px;
+  padding: 10px 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+.tasting-btn small { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.tasting-stepper { display: flex; align-items: center; gap: 10px; }
+.tasting-stepper .qty-btn { width: 54px; height: 54px; font-size: 26px; }
+.tasting-stepper .qty-btn:disabled { opacity: 0.35; }
+.tasting-stepper .qty-btn.plus { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+.tasting-stepper .qty-btn.plus:active { background: var(--accent-blue-deep); }
+.tasting-stepper .qty-num { font-size: 26px; min-width: 44px; }
+.tasting-btn:active:not(:disabled) { background: var(--accent-blue-soft); }
+.tasting-btn:disabled { opacity: 0.4; }
+.tasting-undo {
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  background: transparent;
+  border: 1px dashed var(--border-medium);
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* === 売上画面 === */
+#screen-stats .content { flex: 1; overflow-y: auto; padding: 24px 16px; }
+.stat-big-card {
+  background: var(--bg-deep);
+  color: #fff;
+  border-radius: 2px;
+  padding: 24px 22px;
+  margin-bottom: 18px;
+  position: relative;
+  overflow: hidden;
+}
+/* パッケージのシールを再現した装飾 */
+.stat-big-card::before {
+  content: '';
+  position: absolute;
+  top: -15px; right: 30px;
+  width: 70px; height: 70px;
+  background: var(--accent-red);
+  border-radius: 50%;
+  opacity: 0.95;
+  transform: rotate(-15deg);
+  border-radius: 60% 50% 55% 45% / 50% 60% 40% 50%;
+}
+.stat-big-card::after {
+  content: '';
+  position: absolute;
+  top: 10px; right: -15px;
+  width: 60px; height: 60px;
+  background: var(--accent-blue);
+  border-radius: 50%;
+  opacity: 0.95;
+  border-radius: 50% 55% 45% 60% / 55% 45% 60% 50%;
+}
+.stat-big-card .label {
+  font-size: 10px;
+  opacity: 0.7;
+  margin-bottom: 8px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  position: relative; z-index: 1;
+}
+.stat-big-card .amount {
+  font-size: 34px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  position: relative; z-index: 1;
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum";
+}
+.stat-big-card .sub {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  opacity: 0.8;
+  position: relative; z-index: 1;
+  letter-spacing: 0.1em;
+}
+.product-rank-list {
+  background: var(--bg-card);
+  border-radius: 2px;
+  border: 1px solid var(--border-light);
+  padding: 4px 16px;
+}
+.product-rank-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--border-light);
+}
+.product-rank-item:last-child { border-bottom: none; }
+.product-rank-item .rank {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  width: 28px;
+  font-feature-settings: "tnum";
+  letter-spacing: 0.05em;
+}
+.product-rank-item .pname {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.product-rank-item .pqty {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.product-rank-item .pamount {
+  font-size: 13px;
+  color: var(--text-primary);
+  font-weight: 600;
+  min-width: 70px;
+  text-align: right;
+  font-feature-settings: "tnum";
+}
+
+.order-list-section { margin-top: 22px; }
+.order-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 1px;
+  padding: 12px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.order-item .time {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  letter-spacing: 0.08em;
+  font-feature-settings: "tnum";
+}
+.order-item .items-line {
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+.order-item .total-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.order-item .total-line .amt {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-feature-settings: "tnum";
+}
+.order-item .total-line .meta {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-feature-settings: "tnum";
+}
+
+/* レジ画面の横向きレイアウト最適化 */
+@media (orientation: landscape) and (min-width: 1000px) {
+  .products-grid { grid-template-columns: repeat(6, 1fr); }
+}
+@media (orientation: landscape) and (max-width: 999px) {
+  .products-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (orientation: portrait) {
+  .products-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* 横向きで高さが足りないiPad: 左=商品と注文、右=会計 */
+@media (orientation: landscape) and (max-height: 900px) {
+  .register-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: minmax(0, auto) minmax(200px, 1fr);
+  }
+  .register-top { max-height: none; min-height: 0; }
+  .register-bottom { display: contents; }
+  .cash-pane { grid-column: 2; grid-row: 1 / 3; }
+  .products-grid { grid-template-columns: repeat(4, 1fr); }
+  .cart-fixed-bottom { display: flex; align-items: center; gap: 20px; }
+  .cart-fixed-bottom .show-customer-btn { width: auto; order: -1; }
+  .cart-fixed-bottom .total-row { flex: 1; border-top: none; padding-top: 0; margin-bottom: 0; }
+}
+
+/* 小さめのiPad: 余白を詰めて、テンキーの高さを確保する */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 900px) {
+  .cash-pane { padding: 12px; }
+  .cash-pane .cash-display { padding: 10px 18px; margin-bottom: 8px; }
+  .cash-pane .quick-cash-row button { padding: 14px 0; }
+  .change-card { padding: 12px; }
+  #change-wrap { min-height: 100px; }
+  .action-row { margin-top: 10px; }
+}
+.register-header .back-btn, .register-stats, .icon-btn { white-space: nowrap; }
+@media (max-width: 800px) {
+  .register-header { padding: 14px 10px; }
+  .register-header .back-btn { padding: 4px 0; }
+  .register-header-actions { gap: 5px; }
+  .register-stats { gap: 5px; font-size: 12px; letter-spacing: 0; }
+  .register-stats .val { font-size: 14px; }
+  .icon-btn { padding: 11px 9px; letter-spacing: 0; }
+}
+
+/* くらくらべブランドマーク */
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 10px;
+}
+.brand-dot {
+  display: inline-block;
+  width: 9px; height: 9px;
+}
+.brand-dot.red {
+  background: var(--accent-red);
+  border-radius: 60% 50% 55% 45% / 50% 60% 40% 50%;
+}
+.brand-dot.blue {
+  background: var(--accent-blue);
+  border-radius: 50% 55% 45% 60% / 55% 45% 60% 50%;
+}
+/* テスト版の目印 */
+body::after {
+  content: 'テスト版';
+  position: fixed; left: 0; bottom: 0; z-index: 2000;
+  background: var(--accent-red); color: #fff;
+  font-size: 12px; font-weight: 700; padding: 3px 10px;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<!-- ホーム画面 -->
+<div class="screen active" id="screen-home">
+  <div class="app-header">
+    <h1>
+      <span class="brand-mark">
+        <span class="brand-dot red"></span>
+        <span class="brand-dot blue"></span>
+      </span>
+      <span>マルシェレジアプリ（テスト版）</span>
+    </h1>
+    <button class="menu-btn" onclick="showAllStats()">📊</button>
+  </div>
+  <div class="content">
+    <button class="new-btn" onclick="openNewMarcheModal()">＋ 新しいマルシェを始める</button>
+    <div id="marche-list"></div>
+  </div>
+</div>
+
+<!-- 設定画面 -->
+<div class="screen" id="screen-setup">
+  <div class="app-header">
+    <button class="back-btn" onclick="goHome()">← もどる</button>
+    <h1 id="setup-marche-name">商品設定</h1>
+    <span style="width:60px"></span>
+  </div>
+  <div class="content">
+    <div style="margin-bottom: 16px;">
+      <label class="section-label" style="margin: 0 0 8px;">マルシェ名 / 開催日</label>
+      <input class="setup-input" id="setup-marche-name-input" placeholder="例: 春のマルシェ" style="margin-bottom: 8px;">
+      <input class="setup-input" id="setup-marche-date-input" type="date">
+    </div>
+
+    <label class="section-label" style="margin: 20px 0 10px;">商品ラインナップ</label>
+    <div class="setup-input-group">
+      <div class="setup-row" style="margin-bottom: 8px;">
+        <div class="col-label">商品名</div>
+        <div class="col-label">価格(円)</div>
+        <div class="col-label">在庫(個)</div>
+        <div></div>
+      </div>
+      <div id="product-editor-list"></div>
+      <button class="add-product-btn" onclick="addProduct()">＋ 商品を追加</button>
+    </div>
+
+    <button class="start-register-btn" onclick="startRegister()">レジを開く →</button>
+  </div>
+</div>
+
+<!-- レジ画面 -->
+<div class="screen" id="screen-register">
+  <div class="register-header">
+    <button class="back-btn" onclick="goHome()" style="background:none;border:none;color:var(--text-on-pkg);font-size:14px;letter-spacing:0.08em;font-weight:600;">← ホーム</button>
+    <div class="register-stats" id="register-stats" style="visibility:hidden;">
+      <span>本日 <span class="val" id="reg-sales">¥0</span></span>
+      <span>/ <span class="val" id="reg-customers">0</span>人</span>
+      <span>/ <span class="val" id="reg-items">0</span>個</span>
+    </div>
+    <div class="register-header-actions">
+      <button class="icon-btn" onclick="openHistory()">履歴</button>
+      <button class="icon-btn" onclick="openTasting()">試食 <span id="tasting-count">0</span></button>
+      <button class="icon-btn save-btn" onclick="quickSave()" id="save-btn">💾 保存</button>
+      <button class="icon-btn" id="stock-toggle-btn" onclick="toggleStock()">情報</button>
+      <button class="icon-btn" onclick="goSetup()">設定</button>
+    </div>
+  </div>
+  <div class="register-main">
+    <!-- 上段: 商品一覧(横長) -->
+    <div class="register-top">
+      <div class="products-pane">
+        <div class="products-grid" id="register-products"></div>
+      </div>
+    </div>
+    <!-- 下段: 左=注文、右=会計 -->
+    <div class="register-bottom">
+      <!-- 左下: 注文カート -->
+      <div class="cart-pane">
+        <div class="cart-scroll-area">
+          <div class="cart-label">ご注文</div>
+          <div class="cart-items" id="cart-items"></div>
+        </div>
+        <div class="cart-fixed-bottom">
+          <div class="total-row">
+            <span class="total-label">合計</span>
+            <span class="total-amount" id="cart-total">¥0</span>
+          </div>
+          <button class="show-customer-btn" id="show-customer-btn" onclick="openCustomerView()" disabled>お客様に見せる</button>
+        </div>
+      </div>
+      <!-- 右下: お預かり〜会計完了 -->
+      <div class="cart-pane cash-pane">
+        <div class="cash-section">
+          <div class="cash-label-row">
+            <span class="cash-label">お預かり</span>
+          </div>
+          <div class="cash-display" id="cash-display">¥0</div>
+          <div class="quick-cash-row">
+            <button onclick="addCash(1000)">+1,000</button>
+            <button onclick="addCash(5000)">+5,000</button>
+            <button onclick="addCash(10000)">+10,000</button>
+            <button onclick="clearCash()">クリア</button>
+          </div>
+          <div class="keypad">
+            <button class="key" onclick="appendCash('1')">1</button>
+            <button class="key" onclick="appendCash('2')">2</button>
+            <button class="key" onclick="appendCash('3')">3</button>
+            <button class="key" onclick="appendCash('4')">4</button>
+            <button class="key" onclick="appendCash('5')">5</button>
+            <button class="key" onclick="appendCash('6')">6</button>
+            <button class="key" onclick="appendCash('7')">7</button>
+            <button class="key" onclick="appendCash('8')">8</button>
+            <button class="key" onclick="appendCash('9')">9</button>
+            <button class="key full" onclick="fullCash()">全額</button>
+            <button class="key" onclick="appendCash('0')">0</button>
+            <button class="key" onclick="backspaceCash()">←</button>
+          </div>
+        </div>
+        <div id="change-wrap"></div>
+        <div class="action-row">
+          <button class="cancel-btn" onclick="cancelCart()">取消</button>
+          <button class="complete-btn" id="complete-btn" onclick="completeSale()" disabled>会計完了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- お客様画面 -->
+<div class="screen" id="screen-customer">
+  <button class="customer-back" onclick="closeCustomerView()">← レジにもどる</button>
+  <div class="customer-total" id="customer-total">
+    <div class="clabel">合計</div>
+    <span id="customer-amount"></span>
+  </div>
+</div>
+
+<!-- 売上画面 -->
+<div class="screen" id="screen-stats">
+  <div class="app-header">
+    <button class="back-btn" onclick="goHome()">← もどる</button>
+    <h1 id="stats-title">売上</h1>
+    <span style="width:60px"></span>
+  </div>
+  <div class="content" id="stats-content"></div>
+</div>
+
+<!-- トースト -->
+<div class="toast" id="toast">ありがとうございました</div>
+
+<!-- 新規マルシェモーダル -->
+<div class="modal-backdrop" id="modal-new-marche">
+  <div class="modal">
+    <h3>新しいマルシェ</h3>
+    <div class="modal-field">
+      <label>マルシェ名</label>
+      <input class="setup-input" id="new-marche-name" placeholder="例: 春のマルシェ">
+    </div>
+    <div class="modal-field">
+      <label>開催日</label>
+      <input class="setup-input" id="new-marche-date" type="date">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeNewMarcheModal()">キャンセル</button>
+      <button class="btn-primary" onclick="createNewMarche()">作成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 売れた履歴 -->
+<div class="modal-backdrop" id="modal-history" onclick="if(event.target===this)closePanel('modal-history')">
+  <div class="modal panel">
+    <div class="panel-head">
+      <h3>売れた履歴</h3>
+      <button class="panel-close" onclick="closePanel('modal-history')">閉じる</button>
+    </div>
+    <div class="panel-summary" id="history-summary"></div>
+    <div class="panel-body" id="history-list"></div>
+  </div>
+</div>
+
+<!-- 試食 -->
+<div class="modal-backdrop" id="modal-tasting" onclick="if(event.target===this)closePanel('modal-tasting')">
+  <div class="modal panel">
+    <div class="panel-head">
+      <h3>試食</h3>
+      <button class="panel-close" onclick="closePanel('modal-tasting')">閉じる</button>
+    </div>
+    <div class="panel-summary" id="tasting-summary"></div>
+    <div class="panel-body" id="tasting-list"></div>
+    <div id="tasting-undo-wrap"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'marche-pos-TEST'; // テスト版: 本番の売上データとは別の場所に保存する
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { marches: [], activeMarcheId: null };
+    return JSON.parse(raw);
+  } catch (e) {
+    return { marches: [], activeMarcheId: null };
+  }
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+const state = {
+  data: loadData(),
+  currentMarcheId: null,
+  cart: [],
+  cash: 0,           // 確定済みの預かり金額
+  pending: 0,        // テンキーで入力中の金額
+  cashIsFull: false, // 「全額」ボタンで入った金額かどうか
+  showStock: false,
+};
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goHome() {
+  state.currentMarcheId = null;
+  state.cart = []; resetCash();
+  renderHome();
+  showScreen('screen-home');
+}
+function goSetup() {
+  if (!state.currentMarcheId) return;
+  renderSetup();
+  showScreen('screen-setup');
+}
+function startRegister() {
+  saveSetup();
+  if (state.currentMarcheId) {
+    const m = state.data.marches.find(x => x.id === state.currentMarcheId);
+    if (!m.products || m.products.length === 0) {
+      showToast('商品を1つ以上追加してください', true);
+      return;
+    }
+  }
+  renderRegister();
+  showScreen('screen-register');
+}
+
+function renderHome() {
+  const list = document.getElementById('marche-list');
+  const marches = [...state.data.marches].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  if (marches.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text-muted);font-size:12px;line-height:1.8;letter-spacing:0.05em;">まだマルシェがありません<br>上のボタンから始めましょう</div>';
+    return;
+  }
+  const active = marches.filter(m => m.status === 'active');
+  const others = marches.filter(m => m.status !== 'active');
+  let html = '';
+  if (active.length > 0) {
+    html += '<div class="section-label">開催中・準備中</div>';
+    html += active.map(renderMarcheCard).join('');
+  }
+  if (others.length > 0) {
+    html += '<div class="section-label">過去のマルシェ</div>';
+    html += others.map(renderMarcheCard).join('');
+  }
+  list.innerHTML = html;
+}
+function renderMarcheCard(m) {
+  const stats = calcMarcheStats(m);
+  const isActive = m.status === 'active';
+  return `<div class="marche-card ${isActive ? 'active-marche' : ''}" onclick="openMarche('${m.id}')">
+    <div class="name">${escapeHtml(m.name || '(無題)')} ${isActive ? '<span class="badge">開催中</span>' : ''}</div>
+    <div class="date">${formatDate(m.date)}</div>
+    <div class="stats">
+      <span>売上 ¥${stats.totalSales.toLocaleString()}</span>
+      <span>·</span>
+      <span>${stats.customers}人</span>
+      <span>·</span>
+      <span>${stats.itemsSold}個</span>
+      ${stats.tastings > 0 ? `<span>·</span><span>試食 ${stats.tastings}個</span>` : ''}
+    </div>
+  </div>`;
+}
+
+function openMarche(id) {
+  state.currentMarcheId = id;
+  const m = state.data.marches.find(x => x.id === id);
+  if (m.status === 'closed') {
+    renderStats(id);
+    showScreen('screen-stats');
+  } else {
+    if (!m.products || m.products.length === 0) {
+      goSetup();
+    } else {
+      renderRegister();
+      showScreen('screen-register');
+    }
+  }
+}
+
+function openNewMarcheModal() {
+  document.getElementById('new-marche-name').value = '';
+  const today = localDateStr(new Date());
+  document.getElementById('new-marche-date').value = today;
+  document.getElementById('modal-new-marche').classList.add('show');
+}
+function closeNewMarcheModal() { document.getElementById('modal-new-marche').classList.remove('show'); }
+function createNewMarche() {
+  const name = document.getElementById('new-marche-name').value.trim();
+  const date = document.getElementById('new-marche-date').value;
+  if (!name) { showToast('マルシェ名を入力してください', true); return; }
+  const m = { id: uid(), name, date, status: 'active', products: [], orders: [], createdAt: Date.now() };
+  state.data.marches.push(m);
+  state.currentMarcheId = m.id;
+  saveData();
+  closeNewMarcheModal();
+  goSetup();
+}
+
+function renderSetup() {
+  const m = state.data.marches.find(x => x.id === state.currentMarcheId);
+  if (!m) return;
+  document.getElementById('setup-marche-name').textContent = m.name || '商品設定';
+  document.getElementById('setup-marche-name-input').value = m.name || '';
+  document.getElementById('setup-marche-date-input').value = m.date || '';
+
+  if (!m.products) m.products = [];
+  const list = document.getElementById('product-editor-list');
+  if (m.products.length === 0) {
+    list.innerHTML = '';
+    addProduct();
+    return;
+  }
+  list.innerHTML = m.products.map((p, i) => `
+    <div class="setup-row" style="margin-bottom: 6px;">
+      <input class="setup-input" value="${escapeHtml(p.name)}" placeholder="商品名" oninput="updateProductField(${i}, 'name', this.value)">
+      <input class="setup-input" type="number" value="${p.price}" placeholder="500" oninput="updateProductField(${i}, 'price', this.value)" inputmode="numeric">
+      <input class="setup-input" type="number" value="${p.stock}" placeholder="10" oninput="updateProductField(${i}, 'stock', this.value)" inputmode="numeric">
+      <button class="delete-btn" onclick="removeProduct(${i})">✕</button>
+    </div>
+  `).join('');
+}
+function updateProductField(idx, field, value) {
+  const m = state.data.marches.find(x => x.id === state.currentMarcheId);
+  if (!m || !m.products[idx]) return;
+  if (field === 'price' || field === 'stock') {
+    m.products[idx][field] = parseInt(value, 10) || 0;
+  } else {
+    m.products[idx][field] = value;
+  }
+  saveData();
+}
+function addProduct() {
+  const m = state.data.marches.find(x => x.id === state.currentMarcheId);
+  if (!m) return;
+  if (!m.products) m.products = [];
+  m.products.push({ id: uid(), name: '', price: 500, stock: 10 });
+  saveData();
+  renderSetup();
+}
+function removeProduct(idx) {
+  const m = state.data.marches.find(x => x.id === state.currentMarcheId);
+  if (!m) return;
+  m.products.splice(idx, 1);
+  saveData();
+  renderSetup();
+}
+function saveSetup() {
+  const m = state.data.marches.find(x => x.id === state.currentMarcheId);
+  if (!m) return;
+  m.name = document.getElementById('setup-marche-name-input').value.trim() || m.name;
+  m.date = document.getElementById('setup-marche-date-input').value || m.date;
+  m.products = (m.products || []).filter(p => p.name && p.name.trim());
+  saveData();
+}
+
+function getCurrentMarche() {
+  return state.data.marches.find(x => x.id === state.currentMarcheId);
+}
+
+function getRemaining(product) {
+  const m = getCurrentMarche();
+  if (!m) return 0;
+  const soldQty = (m.orders || []).reduce((s, o) => {
+    const found = o.items.find(it => it.productId === product.id);
+    return s + (found ? found.qty : 0);
+  }, 0);
+  const inCart = state.cart.find(c => c.productId === product.id);
+  return product.stock - soldQty - calcTasting(m, product.id).converted - (inCart ? inCart.qty : 0);
+}
+
+// ========================
+// 試食
+// m.tastings = [{ id, productId, name, source, createdAt }]
+//   source: 'sample' … お客さんに試食を1個出した(商品を切り分けた1個)
+//   source: 'stock'  … 販売用の商品1個を試食に回した(在庫が1個減る)
+// 単位が違うので、足し合わせない
+// ========================
+function calcTasting(m, productId) {
+  const list = (m.tastings || []).filter(t => !productId || t.productId === productId);
+  const converted = list.filter(t => t.source === 'stock').length;
+  return { served: list.length - converted, converted };
+}
+
+function openTasting() {
+  renderTasting();
+  document.getElementById('modal-tasting').classList.add('show');
+}
+function closePanel(id) { document.getElementById(id).classList.remove('show'); }
+
+function renderTasting() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const all = calcTasting(m);
+  document.getElementById('tasting-summary').textContent =
+    `出した試食 ${all.served}個` + (all.converted > 0 ? ` / 販売用から回した商品 ${all.converted}個` : '');
+  document.getElementById('tasting-list').innerHTML = (m.products || []).map(p => {
+    const t = calcTasting(m, p.id);
+    const stockRem = getRemaining(p);
+    return `<div class="tasting-row">
+      <div>
+        <div class="tasting-name">${escapeHtml(p.name)}</div>
+        ${t.converted > 0 ? `<div class="tasting-count">販売用から ${t.converted}個</div>` : ''}
+      </div>
+      <div class="tasting-stepper">
+        <button class="qty-btn" onclick="undoServed('${p.id}')" ${t.served === 0 ? 'disabled' : ''}>−</button>
+        <span class="qty-num">${t.served}</span>
+        <button class="qty-btn plus" onclick="addTasting('${p.id}','sample')">＋</button>
+      </div>
+      <button class="tasting-btn" onclick="addTasting('${p.id}','stock')" ${stockRem <= 0 ? 'disabled' : ''}>販売用から回す<small>残${Math.max(stockRem, 0)}</small></button>
+    </div>`;
+  }).join('') || '<div class="cart-empty">商品が登録されていません</div>';
+  const last = (m.tastings || []).filter(t => t.source === 'stock').pop();
+  document.getElementById('tasting-undo-wrap').innerHTML = last
+    ? `<button class="tasting-undo" onclick="removeTasting('${last.id}')">↶ 販売用から回した1個を元に戻す（${formatClock(last.createdAt)} ${escapeHtml(last.name)}）</button>`
+    : '';
+}
+function addTasting(productId, source) {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const p = m.products.find(x => x.id === productId);
+  if (!p) return;
+  if (source === 'stock' && getRemaining(p) <= 0) return;
+  if (!m.tastings) m.tastings = [];
+  m.tastings.push({ id: uid(), productId, name: p.name, source, createdAt: Date.now() });
+  saveData();
+  renderTasting();
+  renderRegister();
+}
+// 「−」: その商品の、最後に出した試食の記録を1個消す
+function undoServed(productId) {
+  const last = (getCurrentMarche().tastings || []).filter(t => t.productId === productId && t.source !== 'stock').pop();
+  if (last) removeTasting(last.id);
+}
+function removeTasting(id) {
+  const m = getCurrentMarche();
+  if (!m) return;
+  m.tastings = (m.tastings || []).filter(t => t.id !== id);
+  saveData();
+  renderTasting();
+  renderRegister();
+}
+
+// ========================
+// 売れた履歴
+// ========================
+function openHistory() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const stats = calcMarcheStats(m);
+  document.getElementById('history-summary').textContent =
+    `売上 ¥${stats.totalSales.toLocaleString()} / ${stats.customers}人 / ${stats.itemsSold}個`;
+  const list = document.getElementById('history-list');
+  list.innerHTML = renderOrderList(m, 'まだ売れた記録がありません');
+  list.scrollTop = 0;
+  document.getElementById('modal-history').classList.add('show');
+}
+// 新しい順。番号は、そのマルシェで何人目のお客さんか
+function renderOrderList(m, emptyText) {
+  return (m.orders || []).map((o, i) => `
+    <div class="order-item">
+      <div class="time"><span class="order-no">${i + 1}人目</span>${formatTime(o.createdAt)}</div>
+      <div class="items-line">${o.items.map(it => `${escapeHtml(it.name)}×${it.qty}`).join(' / ')}</div>
+      <div class="total-line">
+        <span class="meta">預${o.cashReceived.toLocaleString()}円 → おつり${o.changeAmount.toLocaleString()}円</span>
+        <span class="amt">¥${o.totalAmount.toLocaleString()}</span>
+      </div>
+    </div>`).reverse().join('') || `<div style="text-align:center;color:var(--text-muted);padding:12px;font-size:12px;">${emptyText}</div>`;
+}
+
+function getSoldOutOrder(product) {
+  return getRemaining(product) <= 0 ? 1 : 0;
+}
+
+function renderRegister() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const sorted = [...(m.products || [])].sort((a, b) => getSoldOutOrder(a) - getSoldOutOrder(b));
+  const grid = document.getElementById('register-products');
+  if (sorted.length === 0) {
+    grid.innerHTML = '<div class="empty-products">商品が登録されていません<br><button onclick="goSetup()">商品を追加する</button></div>';
+  } else {
+    grid.innerHTML = sorted.map(p => {
+      const rem = getRemaining(p);
+      const isOut = rem <= 0;
+      const isLow = rem > 0 && rem <= 3;
+      return `<button class="product-btn ${isOut ? 'sold-out' : ''}" onclick="addToCart('${p.id}')">
+        <div class="pname">${escapeHtml(p.name)}</div>
+        <div class="pprice">¥${p.price.toLocaleString()}</div>
+        <span class="stock-badge ${state.showStock && !isOut ? 'visible' : ''} ${isLow ? 'low' : ''}">残${rem}</span>
+        <span class="sold-label">完売</span>
+      </button>`;
+    }).join('');
+  }
+  renderCart();
+  renderStatsBar();
+}
+
+function renderStatsBar() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const stats = calcMarcheStats(m);
+  document.getElementById('reg-sales').textContent = '¥' + stats.totalSales.toLocaleString();
+  document.getElementById('reg-customers').textContent = stats.customers;
+  document.getElementById('reg-items').textContent = stats.itemsSold;
+  document.getElementById('tasting-count').textContent = stats.tastings;
+}
+
+function calcMarcheStats(m) {
+  const orders = m.orders || [];
+  const totalSales = orders.reduce((s, o) => s + o.totalAmount, 0);
+  const customers = orders.length;
+  const itemsSold = orders.reduce((s, o) => s + o.items.reduce((ss, it) => ss + it.qty, 0), 0);
+  return { totalSales, customers, itemsSold, tastings: calcTasting(m).served };
+}
+
+function addToCart(productId) {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const p = m.products.find(x => x.id === productId);
+  if (!p || getRemaining(p) <= 0) return;
+  const existing = state.cart.find(c => c.productId === productId);
+  if (existing) existing.qty += 1;
+  else state.cart.push({ productId, qty: 1 });
+  renderRegister();
+}
+
+function changeCartQty(productId, delta) {
+  if (delta > 0) {
+    const m = getCurrentMarche();
+    const p = m.products.find(x => x.id === productId);
+    if (getRemaining(p) <= 0) return;
+  }
+  const item = state.cart.find(c => c.productId === productId);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) state.cart = state.cart.filter(c => c.productId !== productId);
+  renderRegister();
+}
+
+function renderCart() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const wrap = document.getElementById('cart-items');
+  if (state.cart.length === 0) {
+    wrap.innerHTML = '<div class="cart-empty">商品ボタンを押してください</div>';
+  } else {
+    wrap.innerHTML = state.cart.map(item => {
+      const p = m.products.find(x => x.id === item.productId);
+      if (!p) return '';
+      const sub = p.price * item.qty;
+      return `<div class="cart-item">
+        <div class="cart-item-name">${escapeHtml(p.name)}</div>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="changeCartQty('${item.productId}',-1)">−</button>
+          <span class="qty-num">${item.qty}</span>
+          <button class="qty-btn" onclick="changeCartQty('${item.productId}',1)">＋</button>
+        </div>
+        <div class="cart-item-sub">¥${sub.toLocaleString()}</div>
+      </div>`;
+    }).join('');
+  }
+  const total = calcCartTotal();
+  document.getElementById('cart-total').textContent = '¥' + total.toLocaleString();
+  document.getElementById('show-customer-btn').disabled = state.cart.length === 0;
+  renderChange();
+}
+
+// ========================
+// お客様画面(iPadを回して見せる。注文の中身は変えない)
+// ========================
+function openCustomerView() {
+  if (!getCurrentMarche() || state.cart.length === 0) return;
+  document.getElementById('customer-amount').textContent = '¥' + calcCartTotal().toLocaleString();
+  document.getElementById('toast').classList.remove('show'); // 金額に重ならないように消す
+  showScreen('screen-customer');
+  fitCustomerView();
+}
+function closeCustomerView() { showScreen('screen-register'); }
+// 金額を、画面の幅の92%に入る最大の大きさにする
+function fitCustomerView() {
+  if (!document.getElementById('screen-customer').classList.contains('active')) return;
+  const box = document.getElementById('customer-total');
+  const amount = document.getElementById('customer-amount');
+  let size = Math.round(innerHeight * 0.5);
+  box.style.fontSize = size + 'px';
+  while (size > 60 && amount.offsetWidth > innerWidth * 0.92) {
+    size -= 4;
+    box.style.fontSize = size + 'px';
+  }
+}
+window.addEventListener('resize', fitCustomerView);
+
+function calcCartTotal() {
+  const m = getCurrentMarche();
+  if (!m) return 0;
+  return state.cart.reduce((s, i) => {
+    const p = m.products.find(x => x.id === i.productId);
+    return s + (p ? p.price * i.qty : 0);
+  }, 0);
+}
+
+function renderChange() {
+  const total = calcCartTotal();
+  // 表示金額 = 確定金額 + 入力中金額
+  const effectiveCash = state.cash + state.pending;
+  document.getElementById('cash-display').textContent = '¥' + effectiveCash.toLocaleString();
+
+  const wrap = document.getElementById('change-wrap');
+  const btn = document.getElementById('complete-btn');
+
+  if (state.cart.length === 0 || effectiveCash === 0) {
+    wrap.innerHTML = '';
+    btn.disabled = true;
+    return;
+  }
+  const change = effectiveCash - total;
+  if (change < 0) {
+    wrap.innerHTML = `<div class="change-card shortage">
+      <div class="change-card-label">不足</div>
+      <div class="change-card-amount">¥${Math.abs(change).toLocaleString()}</div>
+    </div>`;
+    btn.disabled = true;
+  } else {
+    wrap.innerHTML = `<div class="change-card">
+      <div class="change-card-label">おつり</div>
+      <div class="change-card-amount">¥${change.toLocaleString()}</div>
+    </div>`;
+    btn.disabled = false;
+  }
+}
+
+function resetCash() {
+  state.cash = 0;
+  state.pending = 0;
+  state.cashIsFull = false;
+}
+// 全額: 合計とちょうど同じ金額を入れる(ちょうどの現金・PayPayなど)
+function fullCash() {
+  const total = calcCartTotal();
+  if (total === 0) return;
+  resetCash();
+  state.cash = total;
+  state.cashIsFull = true;
+  renderChange();
+}
+// テンキー入力: pending(入力中の値)に末尾連結
+// 「全額」のあとに打ち直したときは、全額を消して最初から入力する
+function appendCash(d) {
+  if (state.cashIsFull) resetCash();
+  const next = String(state.pending) + d;
+  state.pending = Math.min(parseInt(next, 10) || 0, 999999);
+  renderChange();
+}
+// バックスペース: pendingが入力中ならpendingから、なければcashから
+function backspaceCash() {
+  if (state.cashIsFull) {
+    resetCash();
+  } else if (state.pending > 0) {
+    state.pending = Math.floor(state.pending / 10);
+  } else {
+    state.cash = Math.floor(state.cash / 10);
+  }
+  renderChange();
+}
+// クイック加算: テンキー入力中の金額を先に確定してから加算
+function addCash(n) {
+  if (state.cashIsFull) resetCash();
+  state.cash = Math.min(state.cash + state.pending + n, 999999);
+  state.pending = 0;
+  renderChange();
+}
+// 「足す」ボタン: テンキー入力中の金額を加算確定
+function commitPending() {
+  if (state.pending === 0) return;
+  state.cash = Math.min(state.cash + state.pending, 999999);
+  state.pending = 0;
+  renderChange();
+}
+// クリア: すべてリセット
+function clearCash() {
+  resetCash();
+  renderChange();
+}
+function cancelCart() {
+  state.cart = []; resetCash();
+  renderRegister();
+}
+
+function completeSale() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  const total = calcCartTotal();
+  // テンキー入力中の金額も含めて確定
+  const effectiveCash = state.cash + state.pending;
+  if (effectiveCash < total) return;
+  const items = state.cart.map(c => {
+    const p = m.products.find(x => x.id === c.productId);
+    return { productId: c.productId, name: p.name, price: p.price, qty: c.qty };
+  });
+  if (!m.orders) m.orders = [];
+  m.orders.push({
+    id: uid(),
+    totalAmount: total,
+    cashReceived: effectiveCash,
+    changeAmount: effectiveCash - total,
+    items,
+    createdAt: Date.now()
+  });
+  saveData();
+  state.cart = []; resetCash();
+  renderRegister();
+  showToast('ありがとうございました');
+}
+
+function toggleStock() {
+  state.showStock = !state.showStock;
+  const btn = document.getElementById('stock-toggle-btn');
+  btn.classList.toggle('active', state.showStock);
+  btn.textContent = state.showStock ? '情報 ON' : '情報';
+  // ステータスバーの表示/非表示を連動
+  const statsBar = document.getElementById('register-stats');
+  statsBar.style.visibility = state.showStock ? 'visible' : 'hidden';
+  renderRegister();
+}
+
+function showAllStats() {
+  renderStats(null);
+  showScreen('screen-stats');
+}
+function renderStats(marcheId) {
+  const content = document.getElementById('stats-content');
+  const title = document.getElementById('stats-title');
+  if (marcheId) {
+    const m = state.data.marches.find(x => x.id === marcheId);
+    if (!m) return;
+    title.textContent = m.name;
+    const stats = calcMarcheStats(m);
+    const ranking = calcProductRanking(m);
+    content.innerHTML = `
+      <div class="stat-big-card">
+        <div class="label">${formatDate(m.date)}の売上</div>
+        <div class="amount">¥${stats.totalSales.toLocaleString()}</div>
+        <div class="sub">
+          <span>お客様 ${stats.customers}人</span>
+          <span>販売 ${stats.itemsSold}個</span>
+          <span>客単価 ¥${stats.customers > 0 ? Math.round(stats.totalSales / stats.customers).toLocaleString() : 0}</span>
+        </div>
+      </div>
+      <div class="section-label">商品ランキング</div>
+      ${ranking.length > 0 ? `<div class="product-rank-list">${ranking.map((r, i) => `
+        <div class="product-rank-item">
+          <div class="rank">${String(i+1).padStart(2,'0')}</div>
+          <div class="pname">${escapeHtml(r.name)}</div>
+          <div class="pqty">${r.qty}個</div>
+          <div class="pamount">¥${r.amount.toLocaleString()}</div>
+        </div>
+      `).join('')}</div>` : '<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:12px;">売上記録なし</div>'}
+
+      ${renderTastingStats(m)}
+
+      <div class="order-list-section">
+        <div class="section-label">取引履歴 (${(m.orders||[]).length}件)</div>
+        ${renderOrderList(m, '取引なし')}
+      </div>
+
+      ${m.status === 'active' ? `<button class="start-register-btn" onclick="closeMarche('${m.id}')" style="background:var(--bg-deep);margin-top:20px;">このマルシェを終了する</button>` : ''}
+
+      <div style="margin-top: 24px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 2px;">
+        <div class="section-label" style="margin-top:0;">データ書き出し</div>
+        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 12px;">
+          下のボタンを押すと、このマルシェのデータをCSVファイルでダウンロードします。<br>
+          ネットに繋がる環境で、Googleスプレッドシートに貼り付けて保存できます。
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button class="start-register-btn" onclick="exportMarcheCSV('${m.id}')" style="margin:0; background:var(--accent-blue); padding:14px; font-size:13px;">取引データを書き出し</button>
+          <button class="start-register-btn" onclick="exportMarcheSummary('${m.id}')" style="margin:0; background:var(--text-primary); padding:14px; font-size:13px;">商品別集計を書き出し</button>
+        </div>
+      </div>
+    `;
+  } else {
+    title.textContent = 'すべての売上';
+    const all = state.data.marches;
+    const totalSales = all.reduce((s,m) => s + calcMarcheStats(m).totalSales, 0);
+    const totalCustomers = all.reduce((s,m) => s + calcMarcheStats(m).customers, 0);
+    const totalItems = all.reduce((s,m) => s + calcMarcheStats(m).itemsSold, 0);
+    content.innerHTML = `
+      <div class="stat-big-card">
+        <div class="label">累計売上</div>
+        <div class="amount">¥${totalSales.toLocaleString()}</div>
+        <div class="sub">
+          <span>${all.length}マルシェ</span>
+          <span>${totalCustomers}人</span>
+          <span>${totalItems}個</span>
+        </div>
+      </div>
+      <div class="section-label">マルシェ別</div>
+      ${all.map(m => {
+        const s = calcMarcheStats(m);
+        return `<div class="marche-card" onclick="openMarcheStats('${m.id}')">
+          <div class="name">${escapeHtml(m.name)}</div>
+          <div class="date">${formatDate(m.date)}</div>
+          <div class="stats">
+            <span>売上 ¥${s.totalSales.toLocaleString()}</span>
+            <span>·</span>
+            <span>${s.customers}人</span>
+            <span>·</span>
+            <span>${s.itemsSold}個</span>
+            ${s.tastings > 0 ? `<span>·</span><span>試食 ${s.tastings}個</span>` : ''}
+          </div>
+        </div>`;
+      }).join('') || '<div style="text-align:center;color:var(--text-muted);padding:20px;">データなし</div>'}
+
+      <div style="margin-top: 24px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 2px;">
+        <div class="section-label" style="margin-top:0;">バックアップ</div>
+        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 12px;">
+          すべてのデータをバックアップファイルとして保存します。<br>
+          万が一の備えとして、定期的にダウンロードしておくと安心です。
+        </div>
+        <button class="start-register-btn" onclick="exportAllBackup()" style="margin:0; background:var(--text-primary); padding:14px; font-size:13px;">全データをバックアップ</button>
+      </div>
+    `;
+  }
+}
+// 試食を何個出して、その商品が何個売れたか
+function renderTastingStats(m) {
+  const list = calcProductSummary(m).filter(r => r.served > 0 || r.converted > 0).sort((a,b) => b.served - a.served);
+  if (list.length === 0) return '';
+  const t = calcTasting(m);
+  return `<div class="order-list-section">
+    <div class="section-label">試食 ${t.served}個${t.converted > 0 ? `（販売用から回した商品 ${t.converted}個）` : ''}</div>
+    <div class="product-rank-list">${list.map(r => `
+      <div class="product-rank-item">
+        <div class="pname">${escapeHtml(r.name)}</div>
+        <div class="pqty">試食 ${r.served}個${r.converted > 0 ? `（販売用から${r.converted}個）` : ''}</div>
+        <div class="pamount">販売 ${r.qty}個</div>
+      </div>`).join('')}</div>
+  </div>`;
+}
+function openMarcheStats(id) { renderStats(id); }
+
+function closeMarche(id) {
+  if (!confirm('このマルシェを終了しますか？\n(終了後は過去のマルシェとして保存されます)')) return;
+  const m = state.data.marches.find(x => x.id === id);
+  if (m) {
+    m.status = 'closed';
+    saveData();
+    goHome();
+  }
+}
+
+function calcProductRanking(m) {
+  const map = {};
+  (m.orders || []).forEach(o => {
+    o.items.forEach(it => {
+      if (!map[it.productId]) map[it.productId] = { name: it.name, qty: 0, amount: 0 };
+      map[it.productId].qty += it.qty;
+      map[it.productId].amount += it.price * it.qty;
+    });
+  });
+  return Object.entries(map).map(([productId, r]) => ({ productId, ...r })).sort((a,b) => b.qty - a.qty);
+}
+// 商品別集計 + 試食数(売れていなくても試食を出した商品は含める)
+function calcProductSummary(m) {
+  const list = calcProductRanking(m);
+  (m.tastings || []).forEach(t => {
+    if (!list.some(r => r.productId === t.productId)) {
+      list.push({ productId: t.productId, name: t.name, qty: 0, amount: 0 });
+    }
+  });
+  return list.map(r => ({ ...r, ...calcTasting(m, r.productId) }));
+}
+
+// ========================
+// CSV書き出し機能
+// ========================
+function downloadCSV(filename, csvContent) {
+  // BOM付きでExcel/スプレッドシートで文字化けしないように
+  const bom = '\uFEFF';
+  const blob = new Blob([bom + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function csvEscape(value) {
+  if (value == null) return '';
+  const s = String(value);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+// ========================
+// 💾 クイック保存(レジ画面から1タップ)
+// ========================
+function quickSave() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const dateStr = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}`;
+  const timeStr = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+
+  const json = JSON.stringify(state.data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `マルシェレジ_${dateStr}_${timeStr}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  // ボタンを一瞬緑にして「保存完了」を伝える
+  const btn = document.getElementById('save-btn');
+  btn.textContent = '✓ 保存済';
+  btn.classList.add('saved');
+  setTimeout(() => {
+    btn.textContent = '💾 保存';
+    btn.classList.remove('saved');
+  }, 2000);
+}
+
+function exportAllBackup() {
+  const json = JSON.stringify(state.data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}${(today.getMonth()+1).toString().padStart(2,'0')}${today.getDate().toString().padStart(2,'0')}`;
+  link.download = `マルシェレジ_バックアップ_${dateStr}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  showToast('バックアップを保存しました');
+}
+
+function exportMarcheCSV(marcheId) {
+  const m = state.data.marches.find(x => x.id === marcheId);
+  if (!m) return;
+  const orders = m.orders || [];
+  if (orders.length === 0) {
+    showToast('取引データがありません', true);
+    return;
+  }
+
+  const rows = [];
+  rows.push(['マルシェ名', 'マルシェ開催日', '取引番号', '取引日時', '商品名', '単価', '数量', '小計', '取引合計', 'お預かり', 'おつり']);
+
+  orders.forEach((o, oIdx) => {
+    const orderNo = oIdx + 1;
+    const dt = new Date(o.createdAt);
+    const dateStr = `${dt.getFullYear()}/${(dt.getMonth()+1).toString().padStart(2,'0')}/${dt.getDate().toString().padStart(2,'0')} ${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}:${dt.getSeconds().toString().padStart(2,'0')}`;
+    o.items.forEach((it, iIdx) => {
+      rows.push([
+        m.name,
+        m.date || '',
+        orderNo,
+        dateStr,
+        it.name,
+        it.price,
+        it.qty,
+        it.price * it.qty,
+        iIdx === 0 ? o.totalAmount : '',
+        iIdx === 0 ? o.cashReceived : '',
+        iIdx === 0 ? o.changeAmount : ''
+      ]);
+    });
+  });
+
+  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\n');
+  const safeName = (m.name || 'marche').replace(/[\/\\:*?"<>|]/g, '_');
+  const dateForFile = (m.date || localDateStr(new Date())).replace(/-/g, '');
+  downloadCSV(`${dateForFile}_${safeName}_取引データ.csv`, csv);
+  showToast('CSVをダウンロードしました');
+}
+
+function exportMarcheSummary(marcheId) {
+  const m = state.data.marches.find(x => x.id === marcheId);
+  if (!m) return;
+  const ranking = calcProductSummary(m);
+  if (ranking.length === 0) {
+    showToast('売上データがありません', true);
+    return;
+  }
+  const stats = calcMarcheStats(m);
+
+  const rows = [];
+  rows.push(['マルシェ名', m.name]);
+  rows.push(['開催日', m.date || '']);
+  rows.push(['売上合計', stats.totalSales]);
+  rows.push(['お客様数', stats.customers]);
+  rows.push(['販売個数', stats.itemsSold]);
+  rows.push(['客単価', stats.customers > 0 ? Math.round(stats.totalSales / stats.customers) : 0]);
+  rows.push([]);
+  rows.push(['順位', '商品名', '販売個数', '売上', '出した試食数', '販売用から回した商品数']);
+  ranking.forEach((r, i) => {
+    rows.push([i + 1, r.name, r.qty, r.amount, r.served, r.converted]);
+  });
+
+  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\n');
+  const safeName = (m.name || 'marche').replace(/[\/\\:*?"<>|]/g, '_');
+  const dateForFile = (m.date || localDateStr(new Date())).replace(/-/g, '');
+  downloadCSV(`${dateForFile}_${safeName}_商品別集計.csv`, csv);
+  showToast('CSVをダウンロードしました');
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// iPadの時刻での日付(toISOStringは世界標準時なので、朝9時より前は前日になる)
+function localDateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return `${dt.getFullYear()}.${(dt.getMonth()+1).toString().padStart(2,'0')}.${dt.getDate().toString().padStart(2,'0')}`;
+}
+function formatClock(ts) {
+  const d = new Date(ts);
+  return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+}
+function formatTime(ts) {
+  return `${formatDate(localDateStr(new Date(ts)))} ${formatClock(ts)}`;
+}
+let toastTimer;
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', !!isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// 2本指での拡大とダブルタップ拡大を止める(CSSのtouch-actionが効かない場合の備え)
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+renderHome();
+
+if (state.data.marches.length === 0) {
+  state.data.marches.push({
+    id: uid(),
+    name: 'サンプル: 春のマルシェ',
+    date: localDateStr(new Date()),
+    status: 'active',
+    products: [
+      { id: uid(), name: 'プレーン', price: 500, stock: 12 },
+      { id: uid(), name: 'ベリー', price: 600, stock: 8 },
+      { id: uid(), name: 'ショコラ', price: 600, stock: 10 },
+      { id: uid(), name: '抹茶', price: 650, stock: 6 },
+      { id: uid(), name: 'ミニ3個セット', price: 1000, stock: 5 },
+      { id: uid(), name: 'レモン', price: 550, stock: 8 },
+      { id: uid(), name: 'キャラメル', price: 650, stock: 6 },
+      { id: uid(), name: 'チーズ', price: 700, stock: 10 },
+      { id: uid(), name: 'バニラ', price: 500, stock: 8 },
+      { id: uid(), name: '季節限定', price: 800, stock: 4 }
+    ],
+    orders: [],
+    createdAt: Date.now()
+  });
+  saveData();
+  renderHome();
+}
+</script>
+</body>
+</html>
