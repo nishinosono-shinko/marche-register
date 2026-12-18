@@ -304,12 +304,7 @@ button { font-family: inherit; cursor: pointer; }
   padding: 10px;
   overflow: hidden;
 }
-.register-top {
-  flex: 0 0 auto;
-  min-height: 200px;
-  max-height: 36%;
-  overflow-y: auto;
-}
+.register-top { flex: 0 0 auto; }
 .register-bottom {
   flex: 1 1 0;
   display: grid;
@@ -321,12 +316,25 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* 商品グリッド */
-.products-pane { overflow-y: auto; padding: 4px; }
+/* 商品は1行だけ。入りきらない分は横にスクロールする(注文の一覧を圧迫しないため) */
+.products-pane {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding: 4px;
+}
 .products-grid {
+  --cols: 4; /* 1画面に並べる数 */
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--cols) - 1) * 8px) / var(--cols));
   gap: 8px;
 }
+/* 続きがあるときは、次の商品を少しだけ見せてスクロールできることを伝える */
+.products-grid:has(> :nth-child(5)) {
+  grid-auto-columns: calc((100% - var(--cols) * 8px) / (var(--cols) + 0.35));
+}
+.products-grid:has(.empty-products) { display: block; }
 .product-btn {
   position: relative;
   background: var(--bg-card);
@@ -1045,14 +1053,15 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* レジ画面の横向きレイアウト最適化 */
-@media (orientation: landscape) and (min-width: 1000px) {
-  .products-grid { grid-template-columns: repeat(6, 1fr); }
-}
-@media (orientation: landscape) and (max-width: 999px) {
-  .products-grid { grid-template-columns: repeat(4, 1fr); }
-}
-@media (orientation: portrait) {
-  .products-grid { grid-template-columns: repeat(3, 1fr); }
+/* 13インチの横向きは幅に余裕があるので6個並べる */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 901px) {
+  .products-grid { --cols: 6; }
+  .products-grid:has(> :nth-child(5)) {
+    grid-auto-columns: calc((100% - (var(--cols) - 1) * 8px) / var(--cols));
+  }
+  .products-grid:has(> :nth-child(7)) {
+    grid-auto-columns: calc((100% - var(--cols) * 8px) / (var(--cols) + 0.35));
+  }
 }
 
 /* 横向きで高さが足りないiPad: 左=商品と注文、右=会計 */
@@ -1062,10 +1071,8 @@ button { font-family: inherit; cursor: pointer; }
     grid-template-columns: minmax(0, 1fr) 400px;
     grid-template-rows: minmax(0, auto) minmax(200px, 1fr);
   }
-  .register-top { max-height: none; min-height: 0; }
   .register-bottom { display: contents; }
   .cash-pane { grid-column: 2; grid-row: 1 / 3; }
-  .products-grid { grid-template-columns: repeat(4, 1fr); }
   .cart-fixed-bottom { display: flex; align-items: center; gap: 20px; }
   .cart-fixed-bottom .show-customer-btn { width: auto; order: -1; }
   .cart-fixed-bottom .total-row { flex: 1; border-top: none; padding-top: 0; margin-bottom: 0; }
@@ -1818,6 +1825,7 @@ function clearCash() {
 function cancelCart() {
   state.cart = []; resetCash();
   renderRegister();
+  document.querySelector('.products-pane').scrollLeft = 0; // 次のお客さんのために先頭へ戻す
 }
 
 function completeSale() {
@@ -1843,6 +1851,7 @@ function completeSale() {
   saveData();
   state.cart = []; resetCash();
   renderRegister();
+  document.querySelector('.products-pane').scrollLeft = 0; // 次のお客さんのために先頭へ戻す
   showToast('ありがとうございました');
 }
 
