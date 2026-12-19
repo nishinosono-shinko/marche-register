@@ -196,6 +196,57 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--text-secondary);
 }
 .template-row .up-btn:disabled { opacity: 0.3; }
+.template-row .regular-mark { font-size: 12px; font-weight: 600; color: var(--accent-blue-deep); text-align: center; white-space: nowrap; }
+
+/* 基本メニューから1つずつ選ぶボタン */
+.pick-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.pick-btn {
+  background: #fff;
+  border: 1px solid var(--accent-blue);
+  border-radius: 2px;
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-blue-deep);
+}
+.pick-btn small { font-size: 13px; color: var(--text-secondary); margin-left: 6px; }
+.pick-btn:active:not(:disabled) { background: var(--accent-blue-soft); }
+.pick-btn:disabled { background: var(--bg-soft); border-color: var(--border-light); color: var(--text-secondary); }
+.setup-empty { text-align: center; padding: 18px 10px; font-size: 14px; line-height: 1.8; color: var(--text-secondary); }
+
+/* 消す操作 */
+.reset-btn {
+  width: 100%;
+  margin-top: 36px; /* 「レジを開く」と押し間違えないように離す */
+  padding: 18px;
+  background: var(--accent-red);
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.reset-btn:active { background: var(--accent-red-deep); }
+.marche-card .card-delete {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 13px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-red-deep);
+}
+.marche-card .card-delete:active { background: var(--accent-red-soft); }
+#modal-confirm .modal { max-width: 480px; }
+#modal-confirm h3 { font-size: 18px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; margin-bottom: 14px; }
+.confirm-body { font-size: 15px; line-height: 1.8; color: var(--text-secondary); }
+.confirm-body strong { color: var(--accent-red-deep); font-size: 17px; }
+#modal-confirm .modal-actions { gap: 14px; margin-top: 24px; }
+#modal-confirm .modal-actions button { padding: 18px 10px; font-size: 15px; letter-spacing: 0.05em; }
+.btn-danger { background: var(--accent-red); color: #fff; }
 .setup-input-group {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1192,8 +1243,8 @@ button { font-family: inherit; cursor: pointer; }
   </div>
   <div class="content">
     <div class="template-note">
-      ここに登録した商品は、新しいマルシェを作ると最初から入ります。<br>
-      金額を変えると、次に作るマルシェから変わります（作成済みのマルシェは変わりません）。
+      ここにある商品は、マルシェの設定画面で1つずつ選んで追加できます。<br>
+      金額を変えても、すでにマルシェに追加した商品の金額は変わりません。
     </div>
     <div class="setup-input-group">
       <div class="template-row">
@@ -1223,6 +1274,9 @@ button { font-family: inherit; cursor: pointer; }
       <input class="setup-input" id="setup-marche-date-input" type="date">
     </div>
 
+    <div class="section-label">基本メニューから選ぶ（押すと追加）</div>
+    <div class="pick-list" id="setup-pick-list"></div>
+
     <label class="section-label" style="margin: 20px 0 10px;">商品ラインナップ</label>
     <div class="setup-input-group">
       <div class="setup-row" style="margin-bottom: 8px;">
@@ -1233,10 +1287,10 @@ button { font-family: inherit; cursor: pointer; }
       </div>
       <div id="product-editor-list"></div>
       <button class="add-product-btn" onclick="addProduct()">＋ 商品を追加</button>
-      <div id="setup-template-wrap"></div>
     </div>
 
     <button class="start-register-btn" onclick="startRegister()">レジを開く →</button>
+    <button class="reset-btn" onclick="askResetMarche()">履歴をリセットして最初からにする</button>
   </div>
 </div>
 
@@ -1359,6 +1413,18 @@ button { font-family: inherit; cursor: pointer; }
   </div>
 </div>
 
+<!-- 消す前の確認 -->
+<div class="modal-backdrop" id="modal-confirm" onclick="if(event.target===this)closePanel('modal-confirm')">
+  <div class="modal">
+    <h3 id="confirm-title"></h3>
+    <div class="confirm-body" id="confirm-body"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closePanel('modal-confirm')">やめる</button>
+      <button class="btn-danger" id="confirm-ok"></button>
+    </div>
+  </div>
+</div>
+
 <!-- 売れた履歴 -->
 <div class="modal-backdrop" id="modal-history" onclick="if(event.target===this)closePanel('modal-history')">
   <div class="modal panel">
@@ -1390,6 +1456,14 @@ button { font-family: inherit; cursor: pointer; }
 
 <script>
 const STORAGE_KEY = 'marche-pos-TEST'; // 名前は変えないこと: 変えると登録済みの商品や売上が見えなくなる
+
+// いつも出す定番の商品。基本メニューに必ず入る(消せないが、名前と単価はアプリ上で変えられる)
+const REGULARS = [
+  { id: 'regular-1', name: '酒粕チーズケーキミニ', price: 350 },
+  { id: 'regular-2', name: '酒粕チーズケーキチョコ', price: 400 },
+  { id: 'regular-3', name: '酒粕バスクチーズケーキ', price: 590 },
+  { id: 'regular-4', name: '酒粕クラッカー', price: 300 },
+];
 
 function loadData() {
   try {
@@ -1468,6 +1542,7 @@ function renderMarcheCard(m) {
   const stats = calcMarcheStats(m);
   const isActive = m.status === 'active';
   return `<div class="marche-card ${isActive ? 'active-marche' : ''}" onclick="openMarche('${m.id}')">
+    <button class="card-delete" onclick="event.stopPropagation();askDeleteMarche('${m.id}')">削除</button>
     <div class="name">${escapeHtml(m.name || '(無題)')} ${isActive ? '<span class="badge">開催中</span>' : ''}</div>
     <div class="date">${formatDate(m.date)}</div>
     <div class="stats">
@@ -1508,7 +1583,7 @@ function createNewMarche() {
   const name = document.getElementById('new-marche-name').value.trim();
   const date = document.getElementById('new-marche-date').value;
   if (!name) { showToast('マルシェ名を入力してください', true); return; }
-  const m = { id: uid(), name, date, status: 'active', products: templateItems().map(productFromTemplate), orders: [], createdAt: Date.now() };
+  const m = { id: uid(), name, date, status: 'active', products: [], orders: [], createdAt: Date.now() };
   state.data.marches.push(m);
   state.currentMarcheId = m.id;
   saveData();
@@ -1522,12 +1597,16 @@ function renderSetup() {
   document.getElementById('setup-marche-name').textContent = m.name || '商品設定';
   document.getElementById('setup-marche-name-input').value = m.name || '';
   document.getElementById('setup-marche-date-input').value = m.date || '';
-
+  renderSetupProducts();
+}
+function renderSetupProducts() {
+  const m = getCurrentMarche();
+  if (!m) return;
   if (!m.products) m.products = [];
   const list = document.getElementById('product-editor-list');
+  renderPickList(m);
   if (m.products.length === 0) {
-    list.innerHTML = '';
-    addProduct();
+    list.innerHTML = '<div class="setup-empty">まだ商品がありません。<br>上の基本メニューを押すか、「＋ 商品を追加」で入力してください。</div>';
     return;
   }
   list.innerHTML = m.products.map((p, i) => `
@@ -1538,17 +1617,28 @@ function renderSetup() {
       <button class="delete-btn" onclick="removeProduct(${i})">✕</button>
     </div>
   `).join('');
-  const missing = missingTemplateItems(m);
-  document.getElementById('setup-template-wrap').innerHTML = missing.length > 0
-    ? `<button class="add-product-btn" onclick="addMissingFromTemplate()">＋ 基本メニューから追加（${missing.map(t => escapeHtml(t.name)).join('、')}）</button>`
-    : '';
 }
 
 // ========================
 // 基本メニュー(毎回出す商品の名前と単価)
 // state.data.template = [{ id, name, price }]
-// マルシェを作るときに写すだけなので、あとで変えても作成済みのマルシェには影響しない
+// 選んだときにマルシェへ写すだけなので、あとで変えても追加済みの商品には影響しない
 // ========================
+function isRegular(t) { return REGULARS.some(x => x.id === t.id); }
+// 定番が足りなければ補う。同じ名前の商品を登録済みなら、その単価を残して定番として扱う
+function ensureRegulars() {
+  const list = state.data.template || [];
+  REGULARS.forEach(x => {
+    if (list.some(t => t.id === x.id)) return;
+    const same = list.find(t => (t.name || '').trim() === x.name);
+    if (same) same.id = x.id;
+  });
+  const missing = REGULARS.some(x => !list.some(t => t.id === x.id));
+  // 補うときだけ定番を先頭に順番どおり並べる。そろっていれば「↑」で変えた並びのまま
+  state.data.template = missing
+    ? REGULARS.map(x => list.find(t => t.id === x.id) || { ...x }).concat(list.filter(t => !isRegular(t)))
+    : list;
+}
 function templateItems() {
   return (state.data.template || []).filter(t => t.name && t.name.trim());
 }
@@ -1556,24 +1646,29 @@ function templateItems() {
 function productFromTemplate(t) {
   return { id: uid(), name: t.name.trim(), price: t.price, stock: 0 };
 }
-function missingTemplateItems(m) {
+// 設定画面: 基本メニューを1つずつ選ぶ。追加済みの商品は押せない(外すときは一覧の✕)
+function renderPickList(m) {
   const names = (m.products || []).map(p => (p.name || '').trim());
-  return templateItems().filter(t => !names.includes(t.name.trim()));
+  document.getElementById('setup-pick-list').innerHTML = templateItems().map(t => {
+    const added = names.includes(t.name.trim());
+    return `<button class="pick-btn" onclick="addFromTemplate('${t.id}')" ${added ? 'disabled' : ''}>${added ? '✓' : '＋'} ${escapeHtml(t.name)}<small>${t.price.toLocaleString()}円</small></button>`;
+  }).join('');
 }
-function addMissingFromTemplate() {
+function addFromTemplate(templateId) {
   const m = getCurrentMarche();
-  if (!m) return;
-  m.products = m.products.filter(p => p.name && p.name.trim()).concat(missingTemplateItems(m).map(productFromTemplate));
+  const t = templateItems().find(x => x.id === templateId);
+  if (!m || !t) return;
+  m.products = m.products.filter(p => p.name && p.name.trim()).concat(productFromTemplate(t));
   saveData();
-  renderSetup();
+  renderSetupProducts();
 }
 function openTemplate() {
-  if (!state.data.template) state.data.template = [];
   renderTemplate();
   showScreen('screen-template');
 }
 function closeTemplate() {
   state.data.template = templateItems();
+  ensureRegulars();
   saveData();
   goHome();
 }
@@ -1583,37 +1678,33 @@ function renderTemplate() {
       <input class="setup-input" value="${escapeHtml(t.name)}" placeholder="商品名" oninput="updateTemplateItem(${i}, 'name', this.value)">
       <input class="setup-input" type="number" value="${t.price || ''}" placeholder="単価" oninput="updateTemplateItem(${i}, 'price', this.value)" inputmode="numeric">
       <button class="up-btn" onclick="moveTemplateItemUp(${i})" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button class="delete-btn" onclick="removeTemplateItem(${i})">✕</button>
+      ${isRegular(t) ? '<span class="regular-mark">定番</span>' : `<button class="delete-btn" onclick="removeTemplateItem(${i})">✕</button>`}
     </div>`).join('');
-  // 過去のマルシェから取り込む(新しい順に3つまで。最初から入っている見本は除く)
-  const sources = state.data.marches
+  // マルシェで使った商品を1つずつ取り込む(新しいマルシェ3つ分。最初から入っている見本は除く)
+  const names = new Set(state.data.template.map(t => (t.name || '').trim()));
+  const picks = [];
+  state.data.marches
     .filter(m => !(m.name || '').startsWith('サンプル') || (m.orders || []).length > 0)
-    .map(m => ({ m, items: newItemsFromMarche(m) }))
-    .filter(x => x.items.length > 0)
-    .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || '') || (b.m.createdAt || 0) - (a.m.createdAt || 0))
-    .slice(0, 3);
-  document.getElementById('template-import').innerHTML = sources.length === 0 ? '' :
-    '<div class="section-label">マルシェで使った商品を取り込む</div>' + sources.map(x =>
-      `<button class="add-product-btn" onclick="importTemplateFrom('${x.m.id}')">${formatDate(x.m.date)} ${escapeHtml(x.m.name)} から ${x.items.length}品を取り込む</button>`).join('');
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 3)
+    .forEach(m => (m.products || []).forEach(p => {
+      const name = (p.name || '').trim();
+      if (!name || names.has(name)) return;
+      names.add(name);
+      picks.push({ marcheId: m.id, productId: p.id, name, price: p.price });
+    }));
+  document.getElementById('template-import').innerHTML = picks.length === 0 ? '' :
+    '<div class="section-label">マルシェで使った商品から追加（押すと追加）</div><div class="pick-list">' + picks.map(x =>
+      `<button class="pick-btn" onclick="importTemplateItem('${x.marcheId}','${x.productId}')">＋ ${escapeHtml(x.name)}<small>${x.price.toLocaleString()}円</small></button>`).join('') + '</div>';
 }
-// そのマルシェの商品のうち、基本メニューにまだない名前のもの
-function newItemsFromMarche(m) {
-  const names = new Set(templateItems().map(t => t.name.trim()));
-  return (m.products || []).filter(p => {
-    const name = (p.name || '').trim();
-    if (!name || names.has(name)) return false;
-    names.add(name);
-    return true;
-  });
-}
-function importTemplateFrom(marcheId) {
+function importTemplateItem(marcheId, productId) {
   const m = state.data.marches.find(x => x.id === marcheId);
-  if (!m) return;
-  const items = newItemsFromMarche(m).map(p => ({ id: uid(), name: p.name.trim(), price: p.price }));
-  state.data.template = templateItems().concat(items);
+  const p = m && m.products.find(x => x.id === productId);
+  if (!p) return;
+  state.data.template = templateItems().concat({ id: uid(), name: p.name.trim(), price: p.price });
+  ensureRegulars();
   saveData();
   renderTemplate();
-  showToast(`${items.length}品を取り込みました`);
 }
 function addTemplateItem() {
   state.data.template.push({ id: uid(), name: '', price: 0 });
@@ -1652,14 +1743,14 @@ function addProduct() {
   if (!m.products) m.products = [];
   m.products.push({ id: uid(), name: '', price: 500, stock: 10 });
   saveData();
-  renderSetup();
+  renderSetupProducts();
 }
 function removeProduct(idx) {
   const m = state.data.marches.find(x => x.id === state.currentMarcheId);
   if (!m) return;
   m.products.splice(idx, 1);
   saveData();
-  renderSetup();
+  renderSetupProducts();
 }
 function saveSetup() {
   const m = state.data.marches.find(x => x.id === state.currentMarcheId);
@@ -2193,6 +2284,53 @@ function renderTastingStats(m) {
 }
 function openMarcheStats(id) { renderStats(id); }
 
+// ========================
+// 消す操作(必ず確認をはさむ)
+// ========================
+function askConfirm(title, bodyHtml, okLabel, onOk) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').innerHTML = bodyHtml;
+  const ok = document.getElementById('confirm-ok');
+  ok.textContent = okLabel;
+  ok.onclick = () => { closePanel('modal-confirm'); onOk(); };
+  document.getElementById('modal-confirm').classList.add('show');
+}
+function describeRecords(m) {
+  const s = calcMarcheStats(m);
+  return `<strong>売上 ¥${s.totalSales.toLocaleString()}（${s.customers}人・${s.itemsSold}個）</strong>`
+    + (s.tastings > 0 ? `<br>試食の記録 ${s.tastings}個` : '');
+}
+function askDeleteMarche(id) {
+  const m = state.data.marches.find(x => x.id === id);
+  if (!m) return;
+  askConfirm(`「${m.name || '(無題)'}」を削除しますか？`,
+    `${describeRecords(m)}<br>商品の設定と履歴がすべて消えます。元には戻せません。`,
+    '削除する', () => {
+      state.data.marches = state.data.marches.filter(x => x.id !== id);
+      saveData();
+      renderHome();
+      showToast('削除しました');
+    });
+}
+// 売れた履歴と試食の記録だけを消す。商品・単価・在庫の設定は残すので、残りの数は最初に戻る
+function askResetMarche() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  if ((m.orders || []).length === 0 && (m.tastings || []).length === 0) {
+    showToast('リセットする履歴はありません', true);
+    return;
+  }
+  askConfirm(`「${m.name || '(無題)'}」の履歴をリセットしますか？`,
+    `${describeRecords(m)}<br>この記録がすべて消えます。元には戻せません。<br>商品・価格・在庫の設定は残ります。`,
+    'リセットする', () => {
+      m.orders = [];
+      m.tastings = [];
+      state.cart = []; resetCash();
+      saveData();
+      showToast('リセットしました');
+    });
+}
+
 function closeMarche(id) {
   if (!confirm('このマルシェを終了しますか？\n(終了後は過去のマルシェとして保存されます)')) return;
   const m = state.data.marches.find(x => x.id === id);
@@ -2405,9 +2543,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+ensureRegulars();
 renderHome();
 
-if (state.data.marches.length === 0) {
+// 見本のマルシェは、初めて開いたときだけ入れる(一覧を全部消しても復活させない)
+if (localStorage.getItem(STORAGE_KEY) === null) {
   state.data.marches.push({
     id: uid(),
     name: 'サンプル: 春のマルシェ',
