@@ -171,7 +171,31 @@ button { font-family: inherit; cursor: pointer; }
 .new-btn:active { opacity: 0.85; }
 
 /* === 設定画面 === */
-#screen-setup .content { flex: 1; overflow-y: auto; padding: 20px 16px; }
+#screen-setup .content, #screen-template .content { flex: 1; overflow-y: auto; padding: 20px 16px; }
+.template-btn {
+  width: 100%;
+  padding: 16px;
+  margin: -18px 0 28px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.template-btn:active { background: var(--pkg-gray-light); }
+.template-note { font-size: 14px; line-height: 1.8; color: var(--text-secondary); margin-bottom: 16px; }
+.template-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 44px 36px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.template-row .up-btn {
+  height: 40px;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 1px;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.template-row .up-btn:disabled { opacity: 0.3; }
 .setup-input-group {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1154,7 +1178,34 @@ button { font-family: inherit; cursor: pointer; }
   </div>
   <div class="content">
     <button class="new-btn" onclick="openNewMarcheModal()">＋ 新しいマルシェを始める</button>
+    <button class="template-btn" onclick="openTemplate()">基本メニューを登録・編集（<span id="template-count">0</span>品）</button>
     <div id="marche-list"></div>
+  </div>
+</div>
+
+<!-- 基本メニュー -->
+<div class="screen" id="screen-template">
+  <div class="app-header">
+    <button class="back-btn" onclick="closeTemplate()">← もどる</button>
+    <h1>基本メニュー</h1>
+    <span style="width:60px"></span>
+  </div>
+  <div class="content">
+    <div class="template-note">
+      ここに登録した商品は、新しいマルシェを作ると最初から入ります。<br>
+      金額を変えると、次に作るマルシェから変わります（作成済みのマルシェは変わりません）。
+    </div>
+    <div class="setup-input-group">
+      <div class="template-row">
+        <div class="col-label">商品名</div>
+        <div class="col-label">単価(円)</div>
+        <div></div>
+        <div></div>
+      </div>
+      <div id="template-list"></div>
+      <button class="add-product-btn" onclick="addTemplateItem()">＋ 商品を追加</button>
+    </div>
+    <div id="template-import"></div>
   </div>
 </div>
 
@@ -1182,6 +1233,7 @@ button { font-family: inherit; cursor: pointer; }
       </div>
       <div id="product-editor-list"></div>
       <button class="add-product-btn" onclick="addProduct()">＋ 商品を追加</button>
+      <div id="setup-template-wrap"></div>
     </div>
 
     <button class="start-register-btn" onclick="startRegister()">レジを開く →</button>
@@ -1388,9 +1440,11 @@ function startRegister() {
   }
   renderRegister();
   showScreen('screen-register');
+  if (getCurrentMarche().products.some(p => !p.stock)) showToast('在庫が未入力の商品は「完売」になります', true);
 }
 
 function renderHome() {
+  document.getElementById('template-count').textContent = templateItems().length;
   const list = document.getElementById('marche-list');
   const marches = [...state.data.marches].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
   if (marches.length === 0) {
@@ -1454,7 +1508,7 @@ function createNewMarche() {
   const name = document.getElementById('new-marche-name').value.trim();
   const date = document.getElementById('new-marche-date').value;
   if (!name) { showToast('マルシェ名を入力してください', true); return; }
-  const m = { id: uid(), name, date, status: 'active', products: [], orders: [], createdAt: Date.now() };
+  const m = { id: uid(), name, date, status: 'active', products: templateItems().map(productFromTemplate), orders: [], createdAt: Date.now() };
   state.data.marches.push(m);
   state.currentMarcheId = m.id;
   saveData();
@@ -1480,10 +1534,107 @@ function renderSetup() {
     <div class="setup-row" style="margin-bottom: 6px;">
       <input class="setup-input" value="${escapeHtml(p.name)}" placeholder="商品名" oninput="updateProductField(${i}, 'name', this.value)">
       <input class="setup-input" type="number" value="${p.price}" placeholder="500" oninput="updateProductField(${i}, 'price', this.value)" inputmode="numeric">
-      <input class="setup-input" type="number" value="${p.stock}" placeholder="10" oninput="updateProductField(${i}, 'stock', this.value)" inputmode="numeric">
+      <input class="setup-input" type="number" value="${p.stock || ''}" placeholder="個数" oninput="updateProductField(${i}, 'stock', this.value)" inputmode="numeric">
       <button class="delete-btn" onclick="removeProduct(${i})">✕</button>
     </div>
   `).join('');
+  const missing = missingTemplateItems(m);
+  document.getElementById('setup-template-wrap').innerHTML = missing.length > 0
+    ? `<button class="add-product-btn" onclick="addMissingFromTemplate()">＋ 基本メニューから追加（${missing.map(t => escapeHtml(t.name)).join('、')}）</button>`
+    : '';
+}
+
+// ========================
+// 基本メニュー(毎回出す商品の名前と単価)
+// state.data.template = [{ id, name, price }]
+// マルシェを作るときに写すだけなので、あとで変えても作成済みのマルシェには影響しない
+// ========================
+function templateItems() {
+  return (state.data.template || []).filter(t => t.name && t.name.trim());
+}
+// 在庫はマルシェごとに違うので、空のまま入れる(入れ忘れるとレジで「完売」と出て気づける)
+function productFromTemplate(t) {
+  return { id: uid(), name: t.name.trim(), price: t.price, stock: 0 };
+}
+function missingTemplateItems(m) {
+  const names = (m.products || []).map(p => (p.name || '').trim());
+  return templateItems().filter(t => !names.includes(t.name.trim()));
+}
+function addMissingFromTemplate() {
+  const m = getCurrentMarche();
+  if (!m) return;
+  m.products = m.products.filter(p => p.name && p.name.trim()).concat(missingTemplateItems(m).map(productFromTemplate));
+  saveData();
+  renderSetup();
+}
+function openTemplate() {
+  if (!state.data.template) state.data.template = [];
+  renderTemplate();
+  showScreen('screen-template');
+}
+function closeTemplate() {
+  state.data.template = templateItems();
+  saveData();
+  goHome();
+}
+function renderTemplate() {
+  document.getElementById('template-list').innerHTML = state.data.template.map((t, i) => `
+    <div class="template-row">
+      <input class="setup-input" value="${escapeHtml(t.name)}" placeholder="商品名" oninput="updateTemplateItem(${i}, 'name', this.value)">
+      <input class="setup-input" type="number" value="${t.price || ''}" placeholder="単価" oninput="updateTemplateItem(${i}, 'price', this.value)" inputmode="numeric">
+      <button class="up-btn" onclick="moveTemplateItemUp(${i})" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="delete-btn" onclick="removeTemplateItem(${i})">✕</button>
+    </div>`).join('');
+  // 過去のマルシェから取り込む(新しい順に3つまで。最初から入っている見本は除く)
+  const sources = state.data.marches
+    .filter(m => !(m.name || '').startsWith('サンプル') || (m.orders || []).length > 0)
+    .map(m => ({ m, items: newItemsFromMarche(m) }))
+    .filter(x => x.items.length > 0)
+    .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || '') || (b.m.createdAt || 0) - (a.m.createdAt || 0))
+    .slice(0, 3);
+  document.getElementById('template-import').innerHTML = sources.length === 0 ? '' :
+    '<div class="section-label">マルシェで使った商品を取り込む</div>' + sources.map(x =>
+      `<button class="add-product-btn" onclick="importTemplateFrom('${x.m.id}')">${formatDate(x.m.date)} ${escapeHtml(x.m.name)} から ${x.items.length}品を取り込む</button>`).join('');
+}
+// そのマルシェの商品のうち、基本メニューにまだない名前のもの
+function newItemsFromMarche(m) {
+  const names = new Set(templateItems().map(t => t.name.trim()));
+  return (m.products || []).filter(p => {
+    const name = (p.name || '').trim();
+    if (!name || names.has(name)) return false;
+    names.add(name);
+    return true;
+  });
+}
+function importTemplateFrom(marcheId) {
+  const m = state.data.marches.find(x => x.id === marcheId);
+  if (!m) return;
+  const items = newItemsFromMarche(m).map(p => ({ id: uid(), name: p.name.trim(), price: p.price }));
+  state.data.template = templateItems().concat(items);
+  saveData();
+  renderTemplate();
+  showToast(`${items.length}品を取り込みました`);
+}
+function addTemplateItem() {
+  state.data.template.push({ id: uid(), name: '', price: 0 });
+  renderTemplate();
+  const rows = document.querySelectorAll('#template-list .template-row');
+  rows[rows.length - 1].querySelector('input').focus();
+}
+function updateTemplateItem(i, field, value) {
+  state.data.template[i][field] = field === 'price' ? (parseInt(value, 10) || 0) : value;
+  saveData();
+}
+function moveTemplateItemUp(i) {
+  const t = state.data.template;
+  [t[i - 1], t[i]] = [t[i], t[i - 1]];
+  saveData();
+  renderTemplate();
+}
+function removeTemplateItem(i) {
+  state.data.template.splice(i, 1);
+  saveData();
+  renderTemplate();
 }
 function updateProductField(idx, field, value) {
   const m = state.data.marches.find(x => x.id === state.currentMarcheId);
