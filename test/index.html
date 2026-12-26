@@ -228,9 +228,14 @@ button { font-family: inherit; cursor: pointer; }
   letter-spacing: 0.08em;
 }
 .reset-btn:active { background: var(--accent-red-deep); }
-.marche-card .card-delete {
+.marche-card .card-actions {
   position: absolute;
   top: 10px; right: 10px;
+  display: flex;
+  gap: 12px;
+}
+.marche-card:has(.card-actions) .name { padding-right: 160px; } /* 長い名前がボタンに重ならないように */
+.marche-card .card-copy, .marche-card .card-delete {
   background: transparent;
   border: 1px solid var(--border-light);
   border-radius: 2px;
@@ -240,6 +245,10 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--accent-red-deep);
 }
 .marche-card .card-delete:active { background: var(--accent-red-soft); }
+.marche-card .card-copy { color: var(--accent-blue-deep); }
+.marche-card .card-copy:active { background: var(--accent-blue-soft); }
+.copy-note { font-size: 14px; line-height: 1.8; color: var(--text-secondary); }
+.copy-note strong { color: var(--text-primary); }
 #modal-confirm .modal { max-width: 480px; }
 #modal-confirm h3 { font-size: 18px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; margin-bottom: 14px; }
 .confirm-body { font-size: 15px; line-height: 1.8; color: var(--text-secondary); }
@@ -1417,7 +1426,7 @@ button { font-family: inherit; cursor: pointer; }
 <!-- 新規マルシェモーダル -->
 <div class="modal-backdrop" id="modal-new-marche">
   <div class="modal">
-    <h3>新しいマルシェ</h3>
+    <h3 id="new-marche-title">新しいマルシェ</h3>
     <div class="modal-field">
       <label>マルシェ名</label>
       <input class="setup-input" id="new-marche-name" placeholder="例: 春のマルシェ">
@@ -1426,6 +1435,7 @@ button { font-family: inherit; cursor: pointer; }
       <label>開催日</label>
       <input class="setup-input" id="new-marche-date" type="date">
     </div>
+    <div class="copy-note" id="new-marche-copy-note"></div>
     <div class="modal-actions">
       <button class="btn-secondary" onclick="closeNewMarcheModal()">キャンセル</button>
       <button class="btn-primary" onclick="createNewMarche()">作成</button>
@@ -1562,7 +1572,10 @@ function renderMarcheCard(m) {
   const stats = calcMarcheStats(m);
   const isActive = m.status === 'active';
   return `<div class="marche-card ${isActive ? 'active-marche' : ''}" onclick="openMarche('${m.id}')">
-    <button class="card-delete" onclick="event.stopPropagation();askDeleteMarche('${m.id}')">削除</button>
+    <div class="card-actions" onclick="event.stopPropagation()">
+      <button class="card-copy" onclick="openCopyMarcheModal('${m.id}')">複製</button>
+      <button class="card-delete" onclick="askDeleteMarche('${m.id}')">削除</button>
+    </div>
     <div class="name">${escapeHtml(m.name || '(無題)')} ${isActive ? '<span class="badge">開催中</span>' : ''}</div>
     <div class="date">${formatDate(m.date)}</div>
     <div class="stats">
@@ -1592,18 +1605,34 @@ function openMarche(id) {
   }
 }
 
-function openNewMarcheModal() {
-  document.getElementById('new-marche-name').value = '';
-  const today = localDateStr(new Date());
-  document.getElementById('new-marche-date').value = today;
+let copySource = null; // 複製で開いたときだけ、元のマルシェが入る
+function openNewMarcheModal() { showNewMarcheModal(null); }
+function openCopyMarcheModal(id) {
+  const m = state.data.marches.find(x => x.id === id);
+  if (m) showNewMarcheModal(m);
+}
+function showNewMarcheModal(source) {
+  copySource = source;
+  document.getElementById('new-marche-title').textContent = source ? 'マルシェを複製' : '新しいマルシェ';
+  document.getElementById('new-marche-name').value = source ? source.name || '' : '';
+  document.getElementById('new-marche-date').value = (source && source.date) || localDateStr(new Date());
+  document.getElementById('new-marche-copy-note').innerHTML = source
+    ? `<strong>商品 ${copyProducts(source).length}品</strong>を、価格と在庫もそのまま入れます。<br>売上と試食の記録は入りません。` : '';
   document.getElementById('modal-new-marche').classList.add('show');
+}
+// 商品の設定だけを写す。番号(id)は新しく付け、元のマルシェの売上や試食とつながらないようにする
+function copyProducts(source) {
+  return (source.products || [])
+    .filter(p => p.name && p.name.trim())
+    .map(p => ({ id: uid(), name: p.name, price: p.price, stock: p.stock }));
 }
 function closeNewMarcheModal() { document.getElementById('modal-new-marche').classList.remove('show'); }
 function createNewMarche() {
   const name = document.getElementById('new-marche-name').value.trim();
   const date = document.getElementById('new-marche-date').value;
   if (!name) { showToast('マルシェ名を入力してください', true); return; }
-  const m = { id: uid(), name, date, status: 'active', products: [], orders: [], createdAt: Date.now() };
+  const products = copySource ? copyProducts(copySource) : [];
+  const m = { id: uid(), name, date, status: 'active', products, orders: [], createdAt: Date.now() };
   state.data.marches.push(m);
   state.currentMarcheId = m.id;
   saveData();
