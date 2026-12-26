@@ -254,7 +254,26 @@ button { font-family: inherit; cursor: pointer; }
   padding: 16px;
   margin-bottom: 10px;
 }
-.setup-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px 90px 36px; gap: 8px; align-items: center; }
+.setup-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 100px 90px 36px; gap: 8px; align-items: center; }
+/* 並べ替えのつまみ。ここだけは指を動かしても画面をスクロールさせない */
+.drag-handle {
+  height: 44px;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 1px;
+  font-size: 20px;
+  color: var(--text-secondary);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.setup-row.dragging {
+  position: relative;
+  z-index: 2; /* 下の「レジを開く」より手前に出す */
+  background: var(--accent-blue-soft);
+  box-shadow: 0 4px 14px rgba(31,34,36,0.3);
+}
+.setup-row.dragging .drag-handle { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
 .setup-row .col-label {
   font-size: 9px;
   color: var(--text-muted);
@@ -1277,9 +1296,10 @@ button { font-family: inherit; cursor: pointer; }
     <div class="section-label">基本メニューから選ぶ（押すと追加）</div>
     <div class="pick-list" id="setup-pick-list"></div>
 
-    <label class="section-label" style="margin: 20px 0 10px;">商品ラインナップ</label>
+    <label class="section-label" style="margin: 20px 0 10px;">商品ラインナップ（≡ をつかんで上下に動かすと並べ替え）</label>
     <div class="setup-input-group">
       <div class="setup-row" style="margin-bottom: 8px;">
+        <div></div>
         <div class="col-label">商品名</div>
         <div class="col-label">価格(円)</div>
         <div class="col-label">在庫(個)</div>
@@ -1610,7 +1630,8 @@ function renderSetupProducts() {
     return;
   }
   list.innerHTML = m.products.map((p, i) => `
-    <div class="setup-row" style="margin-bottom: 6px;">
+    <div class="setup-row" data-index="${i}" style="margin-bottom: 6px;">
+      <button class="drag-handle" aria-label="並べ替え" onpointerdown="startProductDrag(event)" onpointermove="moveProductDrag(event)" onpointerup="endProductDrag(event, true)" onpointercancel="endProductDrag(event, false)">≡</button>
       <input class="setup-input" value="${escapeHtml(p.name)}" placeholder="商品名" oninput="updateProductField(${i}, 'name', this.value)">
       <input class="setup-input" type="number" value="${p.price}" placeholder="500" oninput="updateProductField(${i}, 'price', this.value)" inputmode="numeric">
       <input class="setup-input" type="number" value="${p.stock || ''}" placeholder="個数" oninput="updateProductField(${i}, 'stock', this.value)" inputmode="numeric">
@@ -1750,6 +1771,69 @@ function removeProduct(idx) {
   if (!m) return;
   m.products.splice(idx, 1);
   saveData();
+  renderSetupProducts();
+}
+
+// ========================
+// 商品の並べ替え(設定画面の上から順 = レジ画面の左から順)
+// つかんだ行は動かさず、まわりの行のほうを入れ替える(つかんだ行を入れ直すと、iPadで指が離れた扱いになるため)
+// ========================
+let productDrag = null;
+function startProductDrag(e) {
+  if (productDrag && productDrag.row.isConnected) return; // 2本目の指は無視する
+  e.preventDefault();
+  const row = e.currentTarget.closest('.setup-row');
+  e.currentTarget.setPointerCapture(e.pointerId);
+  productDrag = { row, pointerId: e.pointerId, y: e.clientY, grab: e.clientY - row.getBoundingClientRect().top, shift: 0 };
+  row.classList.add('dragging');
+  requestAnimationFrame(() => autoScrollProductDrag(row));
+}
+function moveProductDrag(e) {
+  if (!productDrag || e.pointerId !== productDrag.pointerId) return;
+  productDrag.y = e.clientY;
+  placeDraggedRow();
+}
+function placeDraggedRow() {
+  const d = productDrag;
+  const { row } = d;
+  const list = row.parentNode;
+  if (!list) return;
+  const height = row.offsetHeight;
+  const bounds = list.getBoundingClientRect();
+  const top = Math.max(bounds.top, Math.min(d.y - d.grab, bounds.bottom - height));
+  const center = top + height / 2;
+  const centerOf = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+  let other;
+  while ((other = row.nextElementSibling) && center >= centerOf(other)) list.insertBefore(other, row);
+  while ((other = row.previousElementSibling) && center <= centerOf(other)) list.insertBefore(other, row.nextSibling);
+  // 指の位置に行がついてくるように、本来の場所からのずれを足す
+  d.shift = top - (row.getBoundingClientRect().top - d.shift);
+  row.style.transform = `translateY(${d.shift}px)`;
+}
+// 商品が多いとき、画面の端まで動かすと続きへスクロールする
+function autoScrollProductDrag(row) {
+  if (!productDrag || productDrag.row !== row || !row.isConnected) return;
+  const box = row.closest('.content');
+  const view = box.getBoundingClientRect();
+  const list = row.parentNode.getBoundingClientRect();
+  const topEdge = view.top + 60;
+  const bottomEdge = view.bottom - 130; // 下に固定の「レジを開く」の分をあける
+  const before = box.scrollTop;
+  if (productDrag.y < topEdge && list.top < topEdge) box.scrollTop -= 8;
+  else if (productDrag.y > bottomEdge && list.bottom > bottomEdge) box.scrollTop += 8;
+  if (box.scrollTop !== before) placeDraggedRow();
+  requestAnimationFrame(() => autoScrollProductDrag(row));
+}
+function endProductDrag(e, commit) {
+  if (!productDrag || e.pointerId !== productDrag.pointerId) return;
+  const { row } = productDrag;
+  productDrag = null;
+  const m = getCurrentMarche();
+  if (!m || !row.isConnected) return;
+  if (commit) {
+    m.products = [...row.parentNode.children].map(r => m.products[Number(r.dataset.index)]);
+    saveData();
+  }
   renderSetupProducts();
 }
 function saveSetup() {
