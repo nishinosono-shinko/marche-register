@@ -1071,9 +1071,10 @@ function ensureRegulars() {
 function templateItems() {
   return (state.data.template || []).filter(t => t.name && t.name.trim());
 }
-// 在庫はマルシェごとに違うので、空のまま入れる(入れ忘れるとレジで「完売」と出て気づける)
+// 在庫は仮の数で入れておき、分かっているときだけ設定画面で直す(空だとレジで「完売」になってしまうため)
+const DEFAULT_STOCK = 100;
 function productFromTemplate(t) {
-  return { id: uid(), name: t.name.trim(), price: t.price, stock: 0 };
+  return { id: uid(), name: t.name.trim(), price: t.price, stock: DEFAULT_STOCK };
 }
 // 設定画面: 基本メニューを1つずつ選ぶ。追加済みの商品は押せない(外すときは一覧の✕)
 function renderPickList(m) {
@@ -1170,7 +1171,7 @@ function addProduct() {
   const m = state.data.marches.find(x => x.id === state.currentMarcheId);
   if (!m) return;
   if (!m.products) m.products = [];
-  m.products.push({ id: uid(), name: '', price: 500, stock: 10 });
+  m.products.push({ id: uid(), name: '', price: 500, stock: DEFAULT_STOCK });
   saveData();
   renderSetupProducts();
 }
