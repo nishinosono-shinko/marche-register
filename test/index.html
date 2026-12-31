@@ -6,45 +6,52 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="マルシェレジアプリ">
-<meta name="theme-color" content="#C5C9CB">
+<meta name="theme-color" content="#F4EFEC">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23C5C9CB'/%3E%3Ccircle cx='65' cy='90' r='22' fill='%23EF4A3F'/%3E%3Ccircle cx='115' cy='90' r='22' fill='%230F65C6'/%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
 <title>マルシェレジアプリ</title>
 <style>
 /* ========================
-   くらくらべ ブランドカラー v3
-   パッケージ忠実版
+   見た目の決まり（2026-12-31 リニューアル。色は COCO MITAKE の正式ロゴに合わせる）
+   - 色はロゴの値: 水色 008BCF / 赤 E50012 / 黒。白い文字を載せるボタンは、読めるように水色を濃くする
+   - グラデーションの面は、いちばん押すボタンと「おつり」「開催中のマルシェ」だけ
+   - 影は薄い紫。白いカードを少し浮かせる
    ======================== */
 :root {
-  /* パッケージそのものの色 */
-  --pkg-gray: #C5C9CB;          /* 箱のグレー */
-  --pkg-gray-light: #D4D8DA;    /* 箱の明るい面 */
-  --pkg-gray-shadow: #A8ACAE;   /* 箱の影 */
+  --primary: #008BCF;
+  --secondary: #231815;
+  --tertiary: #E50012;
+  --accent: #F59E0B;
+  --neutral: #F3F4F6;
+  --blue: #231815;
 
-  /* 画面の基本トーン */
-  --bg-base: #DCDFE1;           /* 背景: 机の色に近い */
-  --bg-card: #F4F5F6;           /* カード: パッケージより少し明るく */
-  --bg-soft: #C8CCCE;           /* やわらかいグレー */
-  --bg-deep: #2E3133;           /* 濃いグレー(箱と対比) */
+  --grad: linear-gradient(100deg, #007EC0, #0062A8);
+  --grad-press: linear-gradient(100deg, #006699, #00497A);
+  --glass-grad: linear-gradient(125deg, #D6ECF8 0%, #E8F4FB 48%, #FDE4E2 100%);
 
-  /* テキスト */
-  --text-primary: #1F2224;      /* 濃いグレー(ほぼ黒) */
-  --text-secondary: #5A6064;    /* 中間 */
-  --text-muted: #8A9094;        /* 薄め */
-  --text-on-pkg: #4A5054;       /* パッケージの上に乗る文字 */
+  --card: rgba(255,255,255,0.88);
+  --card-solid: #FFFFFF;
+  --lav: #E9F5FB;           /* 選んでいるもの・補助のボタン */
+  --lav-press: #CFE7F4;
+  --line: #E5EAED;
+  --track: #E3EAEE;
 
-  /* 境界線 */
-  --border-light: #B8BDC0;
-  --border-medium: #9CA1A4;
+  --text: #16191D;
+  --text-2: #596068;
+  --indigo-text: #00669E;
 
-  /* アクセントカラー(シールの色) */
-  --accent-red: #EF4A3F;        /* シールの朱赤 */
-  --accent-red-deep: #D63B30;   /* 押されたとき */
-  --accent-blue: #0F65C6;       /* シールの青 */
-  --accent-blue-deep: #0A52A8;  /* 押されたとき */
+  --ok-bg: #DBF6E8;   --ok: #0A6A45;   --ok-dot: #10B981;
+  --wait-bg: #FEF0CC; --wait: #855000; --wait-dot: #F59E0B;
+  --ng-bg: #FDE5E4;   --ng: #B3000E;   --ng-dot: #E50012;
 
-  --accent-red-soft: #FBDDD9;
-  --accent-blue-soft: #D6E4F4;
+  --shadow: 0 10px 28px rgba(60,90,110,0.11), 0 1px 3px rgba(60,90,110,0.07);
+  --shadow-s: 0 4px 12px rgba(60,90,110,0.13), 0 1px 2px rgba(60,90,110,0.08);
+  --glow: 0 8px 20px rgba(0,139,207,0.36);
+
+  --gap: 14px;
+  --r-card: 22px;
+  --r-tile: 16px;
+  --r-pill: 999px;
 }
 
 * {
@@ -54,1235 +61,491 @@
 }
 html, body { height: 100%; height: 100dvh; overflow: hidden; }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-  background: var(--bg-base);
-  color: var(--text-primary);
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-text-size-adjust: 100%;
-  letter-spacing: 0.02em;
+  /* 数字と英字はInter。ないときは、iPadはSF、WindowsはSegoe UI。日本語は端末の標準 */
+  font-family: "Inter", "InterVariable", -apple-system, "Segoe UI Variable Display", "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  font-size: 17px; line-height: 1.5; color: var(--text);
+  background:
+    radial-gradient(48% 52% at 88% 6%, rgba(229,0,18,0.06), transparent 70%),
+    radial-gradient(52% 60% at 8% 96%, rgba(0,139,207,0.17), transparent 70%),
+    radial-gradient(40% 45% at 52% 46%, rgba(0,139,207,0.08), transparent 70%),
+    #F5F0EC;
+  user-select: none; -webkit-user-select: none; -webkit-text-size-adjust: 100%;
 }
-button { font-family: inherit; cursor: pointer; }
+button { font-family: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ic { width: 22px; height: 22px; flex-shrink: 0; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.val, .big, .qty-num, .cart-item-sub, .total-amount, .cash-display, .change-card-amount, .key, .quick-cash-row button,
+.pprice, .customer-total, .sold-table td, .pamount, .pqty, .amt, .meta, .time, .trio b, .chart-num, .rank-row b { font-variant-numeric: tabular-nums; }
+
+/* === ボタン === */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px; border-radius: var(--r-pill); font-size: 16px; font-weight: 600; white-space: nowrap; transition: transform 0.1s ease-out, box-shadow 0.12s ease-out; }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn-primary { background: var(--grad); color: #fff; box-shadow: var(--glow); }
+.btn-primary:active:not(:disabled) { background: var(--grad-press); box-shadow: 0 3px 8px rgba(0,139,207,0.4); }
+.btn-tint, .btn-outline { background: rgba(255,255,255,0.75); color: var(--indigo-text); border: 1.5px solid #2E9ACF; }
+.btn-tint:active:not(:disabled), .btn-outline:active:not(:disabled) { background: var(--lav); }
+.btn-secondary { background: var(--lav); color: #2C4252; }
+.btn-secondary:active { background: var(--lav-press); }
+.btn-plain { background: var(--card-solid); box-shadow: var(--shadow-s); }
+.btn-plain:active { background: var(--lav); }
+.btn-danger { background: linear-gradient(100deg, #E50012, #C4000F); color: #fff; box-shadow: 0 8px 20px rgba(229,0,18,0.28); }
+.btn-danger:active { background: #B3000E; }
+.btn-danger-plain { background: var(--card); color: var(--ng); }
+.btn-danger-plain:active { background: var(--ng-bg); }
+.btn:disabled { background: #E7ECEF; color: #73787F; border-color: transparent; box-shadow: none; }
+.btn-block { width: 100%; }
 
 /* === 画面共通 === */
 .screen { display: none; height: 100vh; height: 100dvh; flex-direction: column; }
 .screen.active { display: flex; }
+.bar-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 16px; flex-shrink: 0; }
+.bar-top > :last-child:not(:nth-child(2)) { justify-self: end; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; white-space: nowrap; }
+.brand img { display: block; height: 54px; width: auto; } /* 正式ロゴ。描き替えない */
+/* 上のメニュー: アイコンの下に名前 */
+.pill-nav { display: flex; gap: 4px; padding: 5px; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
+.nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 82px; height: 54px; padding: 0 10px; border-radius: 17px; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--text-2); white-space: nowrap; }
+.nav-btn .ic { color: #2A2F36; }
+.nav-btn:active { background: var(--lav); }
+.nav-btn.active { background: linear-gradient(160deg, #E6F4FB, #D5ECF8); color: var(--indigo-text); font-weight: 600; }
+.nav-btn.active .ic { color: var(--primary); fill: rgba(0,139,207,0.28); }
+.nav-btn.saved { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.nav-btn.saved .ic { color: var(--ok-dot); }
+.back-btn { justify-self: start; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 18px 0 10px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--shadow-s); font-size: 16px; font-weight: 600; white-space: nowrap; }
+.back-btn .ic { color: var(--primary); }
+.back-btn:active { background: var(--lav); }
+.bar-title { font-size: 20px; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 56vw; }
+.content { flex: 1; overflow-y: auto; padding: 4px 16px 32px; overscroll-behavior: contain; }
+.content > * { max-width: 900px; margin-left: auto; margin-right: auto; }
+.card, .group { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.4; }
+.section-label { display: block; font-size: 17px; font-weight: 700; margin-top: 26px; margin-bottom: 10px; padding: 0 4px; }
+.section-label:first-child { margin-top: 0; }
+.empty-note { text-align: center; padding: 28px 16px; font-size: 15px; line-height: 1.7; color: var(--text-2); }
 
-.app-header {
-  background: var(--pkg-gray);
-  border-bottom: 1px solid var(--border-medium);
-  padding: 14px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-}
-.app-header h1 {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-primary);
-  letter-spacing: 0.1em;
-  display: flex;
-  align-items: center;
-}
-.app-header .back-btn {
-  background: none; border: none; font-size: 13px; color: var(--text-on-pkg);
-  padding: 4px 8px; display: flex; align-items: center; gap: 4px;
-  letter-spacing: 0.08em;
-}
-.app-header .menu-btn {
-  background: none; border: none; font-size: 18px; color: var(--text-primary);
-  padding: 4px 8px; width: 36px; height: 36px;
-}
+/* 状態の札 */
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; background: #EBEEF1; color: #474C54; }
+.tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7B8088; }
+.tag.ok { background: var(--ok-bg); color: var(--ok); }     .tag.ok::before { background: var(--ok-dot); }
+.tag.wait { background: var(--wait-bg); color: var(--wait); } .tag.wait::before { background: var(--wait-dot); }
+.tag.ng { background: var(--ng-bg); color: var(--ng); }     .tag.ng::before { background: var(--ng-dot); }
+
+/* 進みぐあいのバー */
+.meter { display: block; flex: 1; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; min-width: 20px; }
+.meter i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #3FAEE0, #007AB8); }
+
+/* アイコンの白いタイル */
+.icon-tile { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 14px; background: var(--card-solid); box-shadow: var(--shadow-s); flex-shrink: 0; }
 
 /* === ホーム画面 === */
-#screen-home .content { flex: 1; overflow-y: auto; padding: 24px 16px; }
-.section-label {
-  font-size: 10px;
-  color: var(--text-muted);
-  margin: 20px 0 10px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.section-label:first-child { margin-top: 0; }
+.home-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: var(--gap); padding: 2px 16px 16px; }
+.home-left { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.18fr) minmax(0, 1fr); gap: var(--gap); }
+.home-left .card { min-height: 0; min-width: 0; }
 
-.marche-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 18px;
-  margin-bottom: 8px;
-  cursor: pointer;
-  transition: all 0.15s;
-  position: relative;
-}
-.marche-card:active { transform: scale(0.99); background: var(--pkg-gray-light); }
-.marche-card .name {
-  font-size: 15px;
-  font-weight: 500;
-  margin-bottom: 4px;
-  color: var(--text-primary);
-  letter-spacing: 0.05em;
-}
-.marche-card .date {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 12px;
-  letter-spacing: 0.1em;
-}
-.marche-card .stats {
-  display: flex;
-  gap: 14px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.marche-card .stats span { font-weight: 500; }
-.marche-card.active-marche {
-  border-left: 3px solid var(--accent-blue);
-  padding-left: 16px;
-}
-.marche-card.active-marche .badge {
-  display: inline-block;
-  background: var(--accent-blue);
-  color: #fff;
-  font-size: 9px;
-  padding: 2px 8px;
-  border-radius: 1px;
-  margin-left: 10px;
-  vertical-align: middle;
-  font-weight: 500;
-  letter-spacing: 0.15em;
-}
+/* 売上のカード（点を押すと、その回の金額に変わる） */
+.sales-card { display: flex; flex-direction: column; }
+.sales-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sales-head .lb { font-size: 14px; color: var(--text-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.chart-num { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; font-size: 38px; font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; }
+.trend { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--ok); }
+.trend.down { color: var(--ng); }
+.trend .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.sum-chip { flex-shrink: 0; text-align: right; font-size: 13px; line-height: 1.4; color: var(--text-2); padding: 7px 14px; border-radius: 14px; background: var(--card-solid); box-shadow: var(--shadow-s); font-variant-numeric: tabular-nums; }
+.sum-chip b { display: block; font-size: 16px; font-weight: 700; color: var(--text); }
+.chart { position: relative; flex: 1; min-height: 96px; margin-top: 10px; }
+.chart-plot { position: absolute; left: 0; right: 0; top: 0; bottom: 26px; }
+.chart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chart-cols { position: absolute; inset: 0; display: flex; }
+.chart-col { position: relative; flex: 1; min-width: 0; border-radius: 12px; }
+.chart-col.on { background: linear-gradient(rgba(0,139,207,0), rgba(0,139,207,0.10)); }
+.chart-col span { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; font-size: 13px; line-height: 24px; color: var(--text-2); text-align: center; }
+.chart-col.on span { color: var(--indigo-text); font-weight: 700; }
+.chart-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; }
+.chart-dot.on { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-width: 3px; box-shadow: 0 3px 8px rgba(0,139,207,0.5); }
 
-.new-btn {
-  width: 100%;
-  padding: 18px;
-  background: var(--bg-deep);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 28px;
-  letter-spacing: 0.15em;
-  transition: opacity 0.15s;
-}
-.new-btn:active { opacity: 0.85; }
+/* 開催中のマルシェ（ガラスのカード） */
+.hero { position: relative; overflow: hidden; border-radius: var(--r-card); background: var(--glass-grad); box-shadow: var(--shadow); padding: 14px; display: flex; }
+.hero::before { content: ""; position: absolute; right: -46px; bottom: -30px; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #D3EEFC, #5DBBE6 52%, #008BCF 100%); opacity: 0.85; }
+.hero-glass { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 16px 18px; border-radius: 18px; background: linear-gradient(135deg, rgba(255,255,255,0.74), rgba(255,255,255,0.42)); border: 1.5px solid rgba(255,255,255,0.9); }
+.hero-name { font-size: 21px; font-weight: 700; line-height: 1.35; margin-top: 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.hero-date { font-size: 14px; color: #454C55; }
+.hero-meter { font-size: 14px; font-weight: 500; color: #343B44; font-variant-numeric: tabular-nums; }
+.hero-meter div { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.hero-meter .meter { background: rgba(255,255,255,0.85); }
 
-/* === 設定画面 === */
-#screen-setup .content, #screen-template .content { flex: 1; overflow-y: auto; padding: 20px 16px; }
-.template-btn {
-  width: 100%;
-  padding: 16px;
-  margin: -18px 0 28px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
-  border-radius: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.template-btn:active { background: var(--pkg-gray-light); }
-.template-note { font-size: 14px; line-height: 1.8; color: var(--text-secondary); margin-bottom: 16px; }
-.template-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 44px 36px; gap: 8px; align-items: center; margin-bottom: 6px; }
-.template-row .up-btn {
-  height: 40px;
-  background: transparent;
-  border: 1px solid var(--border-light);
-  border-radius: 1px;
-  font-size: 15px;
-  color: var(--text-secondary);
-}
-.template-row .up-btn:disabled { opacity: 0.3; }
-.template-row .regular-mark { font-size: 12px; font-weight: 600; color: var(--accent-blue-deep); text-align: center; white-space: nowrap; }
+/* よく売れた商品 */
+.rank-card { display: flex; flex-direction: column; overflow: hidden; }
+.rank-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; }
+.rank-row { padding: 5px 0 8px; }
+.rank-row div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.5; }
+.rank-row div span { overflow-wrap: anywhere; }
+.rank-row b { font-weight: 600; white-space: nowrap; }
+.rank-row .meter { margin-top: 3px; }
+.rank-row:nth-child(3n+2) .meter i { background: linear-gradient(90deg, #6B7178, #231815); }
+.rank-row:nth-child(3n) .meter i { background: linear-gradient(90deg, #F0525A, #E50012); }
 
-/* 基本メニューから1つずつ選ぶボタン */
-.pick-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.pick-btn {
-  background: #fff;
-  border: 1px solid var(--accent-blue);
-  border-radius: 2px;
-  padding: 13px 16px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--accent-blue-deep);
-}
-.pick-btn small { font-size: 13px; color: var(--text-secondary); margin-left: 6px; }
-.pick-btn:active:not(:disabled) { background: var(--accent-blue-soft); }
-.pick-btn:disabled { background: var(--bg-soft); border-color: var(--border-light); color: var(--text-secondary); }
-.setup-empty { text-align: center; padding: 18px 10px; font-size: 14px; line-height: 1.8; color: var(--text-secondary); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); min-height: 0; }
+.stat-tile { display: flex; flex-direction: column; justify-content: space-between; background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 13px 15px; min-width: 0; min-height: 0; }
+.stat-tile .icon-tile { width: 38px; height: 38px; border-radius: 12px; }
+.stat-tile small { display: block; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.stat-tile .val { font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; }
+.c1 { color: var(--primary); } .c2 { color: var(--tertiary); } .c3 { color: #231815; } .c4 { color: #008BCF; }
 
-/* 消す操作 */
-.reset-btn {
-  width: 100%;
-  margin-top: 36px; /* 「レジを開く」と押し間違えないように離す */
-  padding: 18px;
-  background: var(--accent-red);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.reset-btn:active { background: var(--accent-red-deep); }
-.marche-card .card-actions {
-  position: absolute;
-  top: 10px; right: 10px;
-  display: flex;
-  gap: 12px;
-}
-.marche-card:has(.card-actions) .name { padding-right: 160px; } /* 長い名前がボタンに重ならないように */
-.marche-card .card-copy, .marche-card .card-delete {
-  background: transparent;
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 13px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-red-deep);
-}
-.marche-card .card-delete:active { background: var(--accent-red-soft); }
-.marche-card .card-copy { color: var(--accent-blue-deep); }
-.marche-card .card-copy:active { background: var(--accent-blue-soft); }
-.copy-note { font-size: 14px; line-height: 1.8; color: var(--text-secondary); }
-.copy-note strong { color: var(--text-primary); }
-#modal-confirm .modal { max-width: 480px; }
-#modal-confirm h3 { font-size: 18px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; margin-bottom: 14px; }
-.confirm-body { font-size: 15px; line-height: 1.8; color: var(--text-secondary); }
-.confirm-body strong { color: var(--accent-red-deep); font-size: 17px; }
-#modal-confirm .modal-actions { gap: 14px; margin-top: 24px; }
-#modal-confirm .modal-actions button { padding: 18px 10px; font-size: 15px; letter-spacing: 0.05em; }
-.btn-danger { background: var(--accent-red); color: #fff; }
-.setup-input-group {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 16px;
-  margin-bottom: 10px;
-}
-.setup-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 100px 90px 36px; gap: 8px; align-items: center; }
+/* マルシェの一覧 */
+.board { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.board-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px -16px -10px; padding: 0 16px 16px 10px; }
+.board-list .section-label { font-size: 15px; margin: 14px 0 8px; }
+.board-list .section-label:first-child { margin-top: 0; }
+.marche-card { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 12px; cursor: pointer; }
+.mc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.marche-card .name { font-size: 17px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.marche-card .date { font-size: 14px; color: var(--text-2); }
+.trio { display: flex; margin-top: 10px; text-align: center; }
+.trio span { flex: 1; font-size: 13px; line-height: 1.4; color: var(--text-2); white-space: nowrap; }
+.trio span:first-child { flex: 1.4; }
+.trio b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.card-actions { display: flex; gap: 8px; margin-top: 12px; }
+.card-actions .btn { min-height: 46px; padding: 0 15px; font-size: 15px; }
+.card-actions .card-open { flex: 1; }
+.card-actions .card-copy, .card-actions .card-delete { background: var(--card-solid); box-shadow: var(--shadow-s); color: var(--text); }
+.card-actions .card-delete { color: var(--ng); }
+.card-actions .card-copy:active, .card-actions .card-delete:active { background: var(--lav); }
+
+/* === 設定画面・基本メニュー === */
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 12px; }
+.field label { display: block; font-size: 14px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+.template-note { font-size: 15px; line-height: 1.7; color: var(--text-2); margin-bottom: 14px; padding: 0 4px; }
+.template-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px 48px 48px; gap: 10px; align-items: center; margin-bottom: 10px; }
+.regular-mark { font-size: 13px; font-weight: 600; color: var(--text-2); text-align: center; white-space: nowrap; }
+.pick-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.pick-btn { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px 0 13px; border-radius: var(--r-pill); background: var(--card-solid); box-shadow: var(--shadow-s); font-size: 16px; font-weight: 600; }
+.pick-btn .ic { color: var(--primary); }
+.pick-btn small { font-size: 14px; font-weight: 400; color: var(--text-2); margin-left: 4px; }
+.pick-btn:active:not(:disabled) { background: var(--lav); }
+.pick-btn:disabled { background: rgba(228,240,247,0.7); box-shadow: none; color: var(--text-2); font-weight: 500; }
+.pick-btn:disabled .ic { color: var(--ok-dot); }
+.setup-empty { text-align: center; padding: 18px 10px; font-size: 15px; line-height: 1.7; color: var(--text-2); }
+.setup-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 120px 110px 48px; gap: 10px; align-items: center; }
+#product-editor-list .setup-row { padding: 5px 0; }
+.col-label { font-size: 14px; font-weight: 500; color: var(--text-2); padding: 0 2px; }
+.col-head { margin-bottom: 4px; }
+.setup-input { width: 100%; height: 50px; padding: 0 16px; border: 1.5px solid #D5DEE4; border-radius: 16px; background: rgba(255,255,255,0.9); font-family: inherit; font-size: 17px; /* 16px未満だとiPadが入力時に自動で拡大する */ color: var(--text); -webkit-appearance: none; appearance: none; }
+.setup-input::placeholder { color: #70757D; }
+.setup-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,139,207,0.16); }
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.icon-only { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; color: var(--text-2); }
+.icon-only:active:not(:disabled) { background: var(--lav); }
+.icon-only:disabled { opacity: 0.3; }
+.icon-only.delete-btn:active { background: var(--ng-bg); color: var(--ng); }
 /* 並べ替えのつまみ。ここだけは指を動かしても画面をスクロールさせない */
-.drag-handle {
-  height: 44px;
-  background: transparent;
-  border: 1px solid var(--border-light);
-  border-radius: 1px;
-  font-size: 20px;
-  color: var(--text-secondary);
-  touch-action: none;
-  -webkit-touch-callout: none;
-  cursor: grab;
-}
-.setup-row.dragging {
-  position: relative;
-  z-index: 2; /* 下の「レジを開く」より手前に出す */
-  background: var(--accent-blue-soft);
-  box-shadow: 0 4px 14px rgba(31,34,36,0.3);
-}
-.setup-row.dragging .drag-handle { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
-.setup-row .col-label {
-  font-size: 9px;
-  color: var(--text-muted);
-  padding-bottom: 4px;
-  font-weight: 500;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-.setup-input {
-  border: 1px solid var(--border-light);
-  border-radius: 1px;
-  padding: 10px 12px;
-  font-size: 16px; /* 16px未満だとiPadが入力時に自動で拡大する */
-  width: 100%;
-  background: #fff;
-  font-family: inherit;
-  color: var(--text-primary);
-  transition: all 0.15s;
-}
-.setup-input:focus {
-  outline: none;
-  border-color: var(--accent-blue);
-}
-.delete-btn {
-  background: transparent;
-  border: 1px solid var(--border-light);
-  border-radius: 1px;
-  width: 36px;
-  height: 40px;
-  font-size: 13px;
-  color: var(--accent-red);
-  transition: all 0.15s;
-}
-.delete-btn:active { background: var(--accent-red-soft); }
-.add-product-btn {
-  width: 100%;
-  padding: 14px;
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px dashed var(--border-medium);
-  border-radius: 1px;
-  font-size: 12px;
-  font-weight: 500;
-  margin-top: 8px;
-  letter-spacing: 0.1em;
-}
-.add-product-btn:active { background: var(--pkg-gray-light); }
-.start-register-btn {
-  position: sticky;
-  bottom: 0;
-  width: 100%;
-  padding: 18px;
-  background: var(--accent-blue);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  font-size: 14px;
-  font-weight: 500;
-  margin-top: 20px;
-  letter-spacing: 0.15em;
-  box-shadow: 0 -10px 20px rgba(220,223,225,0.9);
-}
-.start-register-btn:active { opacity: 0.85; }
+.drag-handle { touch-action: none; -webkit-touch-callout: none; cursor: grab; }
+.setup-row.dragging { position: relative; z-index: 2; /* 下の「レジを開く」より手前に出す */ background: var(--card-solid); border-radius: 18px; box-shadow: 0 12px 30px rgba(60,90,110,0.28); }
+.setup-row.dragging .drag-handle { color: var(--primary); }
+.add-product-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 50px; margin-top: 6px; border-radius: var(--r-pill); font-size: 16px; font-weight: 600; color: var(--indigo-text); }
+.add-product-btn:active { background: var(--lav); }
+/* レジを開く: 画面の下に固定する */
+.sticky-action { position: sticky; bottom: -32px; z-index: 1; padding: 26px 0 20px; background: linear-gradient(rgba(241,239,237,0), rgba(241,239,237,0.96) 26px); }
+.sticky-action .btn { min-height: 60px; font-size: 19px; }
+.reset-wrap { margin-top: 28px; /* 「レジを開く」と押し間違えないように離す */ }
+#template-import, .order-list-section { margin-top: 26px; }
 
 /* === レジ画面 === */
-#screen-register { background: var(--bg-base); }
-.register-header {
-  background: var(--pkg-gray);
-  border-bottom: 1px solid var(--border-medium);
-  padding: 14px 18px;
-  display: flex; align-items: center; justify-content: space-between;
-  flex-shrink: 0;
-}
-.register-stats {
-  display: flex;
-  gap: 14px;
-  font-size: 13px;
-  color: var(--text-on-pkg);
-  align-items: baseline;
-  letter-spacing: 0.05em;
-}
-.register-stats .val {
-  font-weight: 700;
-  color: var(--text-primary);
-  font-size: 16px;
-  letter-spacing: 0;
-}
-.register-header-actions { display: flex; gap: 8px; }
-.icon-btn {
-  background: var(--pkg-gray-light);
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 11px 16px;
-  font-size: 14px;
-  color: var(--text-on-pkg);
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  letter-spacing: 0.08em;
-}
-.icon-btn.active {
-  background: var(--accent-blue);
-  color: #fff;
-  border-color: var(--accent-blue);
-}
-.save-btn {
-  background: var(--bg-deep);
-  color: #fff;
-  border-color: var(--bg-deep);
-}
-.save-btn.saved {
-  background: #2C7A47;
-  border-color: #2C7A47;
-}
+.reg-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.reg-marche { font-size: 15px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.register-stats { display: flex; gap: 20px; text-align: center; }
+.register-stats small { display: block; font-size: 13px; line-height: 1.3; color: var(--text-2); white-space: nowrap; }
+.register-stats .val { font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; white-space: nowrap; }
+.register-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 416px; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: 2px 16px 16px; }
+.register-bottom { display: contents; }
+.register-top { min-width: 0; margin: 0 0 -14px -16px; }
+.order-pane { grid-area: 2 / 1; }
+.cash-pane { grid-area: 1 / 2 / 3 / 3; }
 
-.register-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px;
-  overflow: hidden;
-}
-.register-top { flex: 0 0 auto; }
-.register-bottom {
-  flex: 1 1 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  overflow: hidden;
-  min-height: 0;
-  max-height: 100%;
-}
-
-/* 商品グリッド */
 /* 商品は1行だけ。入りきらない分は横にスクロールする(注文の一覧を圧迫しないため) */
-.products-pane {
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  padding: 4px;
-}
-.products-grid {
-  --cols: 4; /* 1画面に並べる数 */
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - (var(--cols) - 1) * 8px) / var(--cols));
-  gap: 8px;
-}
+.products-pane { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0 0 14px 16px; border-radius: 0 20px 0 0; }
+.products-pane::-webkit-scrollbar { display: none; }
+.products-grid { --cols: 4; /* 1画面に並べる数 */ --g: 12px; display: grid; grid-auto-flow: column; gap: var(--g); grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--g)) / var(--cols)); }
 /* 続きがあるときは、次の商品を少しだけ見せてスクロールできることを伝える */
-.products-grid:has(> :nth-child(5)) {
-  grid-auto-columns: calc((100% - var(--cols) * 8px) / (var(--cols) + 0.35));
-}
+.products-grid:has(> :nth-child(5)) { grid-auto-columns: calc((100% - var(--cols) * var(--g)) / (var(--cols) + 0.35)); }
 .products-grid:has(.empty-products) { display: block; }
-.product-btn {
-  position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 18px 12px;
-  min-height: 100px;
-  text-align: left;
-  transition: all 0.1s;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.product-btn:active:not(.sold-out) {
-  transform: scale(0.97);
-  background: var(--accent-blue-soft);
-  border-color: var(--accent-blue);
-}
-.product-btn.sold-out {
-  opacity: 0.4;
-  background: var(--pkg-gray);
-  cursor: not-allowed;
-}
-.product-btn .pname {
-  font-size: 18px;
-  font-weight: 700;
-  margin-bottom: 6px;
-  color: #0F65C6;
-  letter-spacing: 0.05em;
-}
-.product-btn .pprice {
-  font-size: 15px;
-  color: var(--text-secondary);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.product-btn .stock-badge {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  font-size: 12px;
-  padding: 3px 8px;
-  background: var(--pkg-gray-light);
-  color: var(--text-on-pkg);
-  border-radius: 1px;
-  font-weight: 600;
-  opacity: 0;
-  transition: opacity 0.2s;
-  letter-spacing: 0.05em;
-}
-.product-btn .stock-badge.visible { opacity: 1; }
-.product-btn .stock-badge.low {
-  background: var(--accent-red);
-  color: #fff;
-}
-.product-btn .sold-label {
-  position: absolute;
-  top: 50%; right: 50%;
-  transform: translate(50%, -50%);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent-red);
-  display: none;
-  background: rgba(255,255,255,0.92);
-  padding: 5px 16px;
-  border-radius: 1px;
-  letter-spacing: 0.2em;
-}
-.product-btn.sold-out .sold-label { display: block; }
+.product-btn { display: flex; flex-direction: column; min-height: 122px; padding: 15px 16px; background: var(--card-solid); border-radius: 20px; box-shadow: var(--shadow-s); text-align: left; transition: transform 0.1s ease-out; }
+.product-btn:active:not(.sold-out) { transform: scale(0.97); background: var(--lav); }
+.product-btn .pname { flex: 1; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.product-btn .pfoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
+.product-btn .pprice { font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; color: var(--indigo-text); }
+.sold-label { padding: 2px 10px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; background: var(--ng-bg); color: var(--ng); white-space: nowrap; }
+.pstock { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pstock .meter { height: 6px; }
+.pstock.low { color: var(--ng); font-weight: 700; }
+.pstock.low .meter i { background: linear-gradient(90deg, #F0525A, #E50012); }
+.product-btn.sold-out { background: rgba(233,237,240,0.8); box-shadow: none; cursor: default; }
+.product-btn.sold-out .pname, .product-btn.sold-out .pprice { color: var(--text-2); }
+.empty-products { text-align: center; padding: 24px 20px; color: var(--text-2); background: var(--card); border-radius: 20px; box-shadow: var(--shadow-s); }
+.empty-products .btn { margin-top: 12px; }
 
-.empty-products {
-  text-align: center; padding: 40px 20px; color: var(--text-muted);
-  font-size: 12px; line-height: 1.8;
-}
-.empty-products button {
-  margin-top: 14px;
-  background: var(--accent-blue);
-  color: #fff;
-  border: none;
-  border-radius: 1px;
-  padding: 11px 22px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-}
-
-/* カートパネル */
-.cart-pane {
-  background: var(--bg-card);
-  border-radius: 2px;
-  border: 1px solid var(--border-light);
-  padding: 16px;
-  display: flex; flex-direction: column;
-  overflow: hidden;
-  min-height: 0;
-  height: 100%;
-}
-.cart-scroll-area {
-  flex: 1 1 auto;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.cart-fixed-bottom {
-  flex-shrink: 0;
-  padding-top: 8px;
-  border-top: 2px solid var(--border-light);
-  margin-top: 8px;
-}
-.action-row {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 8px;
-  margin-top: 12px;
-  flex-shrink: 0;
-}
-.cart-label {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  margin-bottom: 10px;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-.cart-items {
-  min-height: 50px;
-  flex: 1 1 0;
-  overflow-y: auto;
-  margin-bottom: 10px;
-}
-.cart-item {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border-light);
-  gap: 8px;
-  flex-shrink: 0;
-}
+/* ご注文 */
+.cart-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px 20px; }
+.order-head { flex-shrink: 0; margin-bottom: 4px; }
+.cart-items { flex: 1 1 0; min-height: 50px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 0 8px; }
+.cart-item { display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .cart-item:last-child { border-bottom: none; }
-.cart-item-name {
-  font-size: 18px;
-  flex: 1;
-  color: var(--text-primary);
-  font-weight: 600;
+.cart-item-name { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.cart-item-name small { display: block; font-size: 14px; font-weight: 400; color: var(--text-2); }
+.qty-controls, .tasting-stepper { display: flex; align-items: center; gap: 4px; }
+.qty-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--card-solid); box-shadow: var(--shadow-s); color: var(--primary); }
+.qty-btn:active:not(:disabled) { background: var(--lav-press); }
+.qty-btn:disabled { opacity: 0.4; box-shadow: none; }
+.qty-num { min-width: 40px; text-align: center; font-size: 20px; font-weight: 700; line-height: 1; }
+.cart-item-sub { min-width: 78px; text-align: right; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.cart-empty { text-align: center; color: var(--text-2); font-size: 16px; padding: 36px 0; }
+.cart-fixed-bottom { display: flex; align-items: center; gap: 16px; flex-shrink: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.total-row { flex: 1; display: flex; align-items: baseline; justify-content: flex-end; gap: 12px; white-space: nowrap; }
+.total-label { font-size: 16px; font-weight: 600; color: var(--text-2); }
+.total-label small { font-size: 14px; font-weight: 500; margin-left: 6px; }
+.total-amount { font-size: 42px; font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; }
+
+/* 会計。高さが足りない画面ではテンキーだけが縮み、会計完了は必ず見える */
+.cash-pane { padding: 14px 18px 18px; gap: 12px; }
+.cash-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.cash-label-row { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; flex-shrink: 0; }
+.cash-label { font-size: 16px; font-weight: 600; color: var(--text-2); }
+.cash-display { font-size: 38px; font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; }
+.quick-cash-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex-shrink: 0; }
+.quick-cash-row button { height: 46px; border-radius: var(--r-pill); border: 1.5px solid #2E9ACF; background: rgba(255,255,255,0.75); color: var(--indigo-text); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.quick-cash-row button:last-child { border-color: transparent; background: var(--lav); color: #2C4252; }
+.quick-cash-row button:active { background: var(--lav-press); }
+.keypad { flex: 1 1 200px; min-height: 0; max-height: 420px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 9px; }
+.key { display: flex; align-items: center; justify-content: center; min-height: 0; border-radius: var(--r-tile); background: var(--card-solid); box-shadow: var(--shadow-s); font-size: 27px; font-weight: 600; line-height: 1; }
+.key:active { background: var(--lav-press); box-shadow: none; }
+.key .ic { width: 27px; height: 27px; }
+.key.full { background: var(--lav); color: var(--indigo-text); font-size: 19px; font-weight: 700; }
+.key.full:active { background: var(--lav-press); }
+/* おつりの場所は先に確保し、入力中にボタンの位置が動かないようにする */
+#change-wrap { flex-shrink: 0; height: 90px; }
+#change-wrap:empty::before { content: "おつり"; box-sizing: border-box; display: flex; align-items: center; height: 100%; padding: 0 20px; border-radius: 20px; background: rgba(230,243,250,0.6); color: var(--text-2); font-size: 17px; font-weight: 600; }
+.change-card { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100%; padding: 0 20px; border-radius: 20px; background: var(--glass-grad); border: 1.5px solid #fff; box-shadow: var(--shadow-s); }
+.change-card .tint-label { font-size: 19px; font-weight: 700; color: #004F7C; white-space: nowrap; }
+.change-card-amount { font-size: 48px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }
+.change-card.shortage { background: var(--ng-bg); }
+.change-card.shortage .tint-label, .change-card.shortage .change-card-amount { color: var(--ng); }
+.change-card.shortage .change-card-amount { font-size: 42px; }
+.change-card .meter { position: absolute; left: 20px; right: 20px; bottom: 9px; height: 6px; background: rgba(255,255,255,0.9); }
+.change-card.shortage .meter i { background: linear-gradient(90deg, #F0525A, #E50012); }
+.change-card.shortage .change-card-amount, .change-card.shortage .tint-label { margin-bottom: 8px; }
+.action-row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; flex-shrink: 0; }
+.action-row .btn { min-height: 60px; padding: 0 12px; }
+.complete-btn { font-size: 20px; font-weight: 700; }
+
+@media (orientation: landscape) and (max-height: 700px) {
+  .bar-top { padding: 8px 16px; }
+  .cash-pane { gap: 9px; padding: 10px 16px 14px; }
+  .cash-section { gap: 8px; }
+  #change-wrap { height: 80px; }
+  .action-row .btn { min-height: 56px; }
+  .hero-name { font-size: 19px; margin-top: 4px; }
+  .stat-tile { padding: 10px 14px; }
 }
-.qty-controls { display: flex; align-items: center; gap: 12px; }
-.qty-btn {
-  width: 40px; height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--border-light);
-  background: #fff;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
+@media (orientation: landscape) and (min-width: 1300px) {
+  .register-main { grid-template-columns: minmax(0, 1fr) 470px; }
+  .home-grid { grid-template-columns: minmax(0, 1fr) 380px; }
+  .products-grid { --cols: 5; }
+  .products-grid:has(> :nth-child(5)) { grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--g)) / var(--cols)); }
+  .products-grid:has(> :nth-child(6)) { grid-auto-columns: calc((100% - var(--cols) * var(--g)) / (var(--cols) + 0.35)); }
 }
-.qty-btn:active { background: var(--pkg-gray-light); }
-.qty-num {
-  font-size: 20px;
-  font-weight: 700;
-  min-width: 26px;
-  text-align: center;
-  color: var(--text-primary);
-  font-feature-settings: "tnum";
-}
-.cart-item-sub {
-  font-size: 17px;
-  color: var(--text-secondary);
-  min-width: 80px;
-  text-align: right;
-  font-weight: 700;
-  font-feature-settings: "tnum";
-}
-.cart-empty {
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 16px;
-  padding: 30px 0;
-  letter-spacing: 0.08em;
+/* 縦向き */
+@media (max-width: 959px) {
+  .bar-top { padding: 12px 14px; gap: 8px; }
+  .nav-btn { min-width: 58px; padding: 0 6px; }
+  #screen-home .nav-btn { min-width: 74px; }
+  .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: 560px minmax(0, 1fr); padding: 2px 14px 14px; }
+  .register-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); padding: 2px 14px 14px; }
+  .register-top { grid-area: 1 / 1 / 2 / 3; }
+  .cash-pane { grid-area: 2 / 2; padding: 14px; }
+  .register-top { margin-left: -14px; }
+  .products-pane { padding-left: 14px; }
+  .board-list { margin: 0 -14px -14px -10px; padding: 0 14px 14px 10px; }
+  .reg-marche { display: none; }
+  .register-stats { gap: 10px; }
+  .register-stats .val { font-size: 16px; }
+  .products-grid { --cols: 3; }
+  .products-grid:has(> :nth-child(4)) { grid-auto-columns: calc((100% - var(--cols) * var(--g)) / (var(--cols) + 0.35)); }
+  .cart-pane { padding: 14px; }
+  .cart-item { flex-wrap: wrap; gap: 6px 10px; }
+  .cart-item-name { flex: 1 0 100%; }
+  .cart-item .cart-item-sub { flex: 1; }
+  .cart-fixed-bottom { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+  .total-row { justify-content: space-between; }
+  .total-amount, .cash-display { font-size: 34px; }
+  .change-card, #change-wrap:empty::before { padding: 0 14px; }
+  .change-card-amount { font-size: 38px; }
+  .change-card.shortage .change-card-amount { font-size: 34px; }
+  .quick-cash-row { gap: 6px; }
+  .quick-cash-row button { font-size: 13px; }
 }
 
-.total-row {
-  display: flex; justify-content: space-between; align-items: baseline;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-light);
-  margin-bottom: 14px;
-  flex-shrink: 0;
-}
-.total-label {
-  font-size: 16px;
-  color: var(--text-muted);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  font-weight: 700;
-}
-.total-amount {
-  font-size: 38px;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: 0;
-  font-feature-settings: "tnum";
-}
+/* === お知らせ === */
+.toast { position: fixed; top: 22px; left: 50%; z-index: 1000; transform: translate(-50%, -12px); opacity: 0; pointer-events: none; padding: 14px 26px; border-radius: var(--r-pill); background: var(--grad); color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; box-shadow: 0 12px 28px rgba(0,139,207,0.4); transition: opacity 0.2s ease-out, transform 0.2s ease-out; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error { background: #C4000F; box-shadow: 0 12px 28px rgba(196,0,15,0.35); }
 
-.cash-section { margin-bottom: 10px; flex-shrink: 0; }
-.cash-label-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 8px;
-}
-.cash-label {
-  font-size: 13px;
-  color: var(--text-muted);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.cash-display {
-  background: #fff;
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 20px 22px;
-  font-size: 32px;
-  font-weight: 700;
-  text-align: right;
-  margin-bottom: 10px;
-  color: var(--text-primary);
-  font-feature-settings: "tnum";
-}
-.pending-display {
-  background: var(--accent-blue-soft);
-  border: 1px solid var(--accent-blue);
-  border-radius: 1px;
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.pending-label {
-  font-size: 10px;
-  color: var(--accent-blue-deep);
-  font-weight: 600;
-  letter-spacing: 0.15em;
-}
-.pending-amount {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent-blue-deep);
-  font-feature-settings: "tnum";
-  flex: 1;
-  text-align: right;
-}
-.commit-btn {
-  background: var(--accent-blue);
-  color: #fff;
-  border: none;
-  border-radius: 1px;
-  padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
-.commit-btn:active { background: var(--accent-blue-deep); }
-.quick-cash-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.quick-cash-row button {
-  background: #fff;
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 18px 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  font-feature-settings: "tnum";
-}
-.quick-cash-row button:active { background: var(--pkg-gray-light); }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.key {
-  background: #fff;
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 22px 0;
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text-primary);
-  font-feature-settings: "tnum";
-}
-.key:active { transform: scale(0.95); background: var(--pkg-gray-light); }
-.key.full {
-  background: var(--accent-blue-soft);
-  border-color: var(--accent-blue);
-  color: var(--accent-blue-deep);
-  font-size: 22px;
-  letter-spacing: 0.05em;
-}
-
-/* 会計パネル: 高さが足りない画面ではテンキーだけが縮み、会計完了は必ず見える */
-.cash-pane .cash-section {
-  flex: 0 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.cash-pane .cash-label-row,
-.cash-pane .cash-display,
-.cash-pane .quick-cash-row { flex-shrink: 0; }
-.cash-pane .keypad {
-  flex: 0 1 350px;
-  min-height: 0;
-  grid-auto-rows: minmax(0, 1fr);
-}
-.cash-pane .key { padding: 0; min-height: 0; line-height: 1; }
-/* おつり表示の場所を先に確保し、入力中にボタンの位置が動かないようにする */
-#change-wrap { flex-shrink: 0; min-height: 118px; }
-
-/* おつり / 不足表示 — シールの色をそのまま使う */
-.change-card {
-  margin-top: 12px;
-  padding: 18px;
-  border-radius: 2px;
-  background: var(--accent-blue);
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.change-card.shortage {
-  background: var(--accent-red);
-}
-.change-card-label {
-  font-size: 13px;
-  color: rgba(255,255,255,0.9);
-  font-weight: 700;
-  margin-bottom: 6px;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-}
-.change-card-amount {
-  font-size: 42px;
-  font-weight: 800;
-  color: #fff;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  font-feature-settings: "tnum";
-}
-
-.cancel-btn {
-  background: #fff;
-  border: 1px solid var(--border-light);
-  border-radius: 2px;
-  padding: 20px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  letter-spacing: 0.1em;
-}
-.complete-btn {
-  background: var(--accent-blue);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  padding: 20px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  transition: opacity 0.15s;
-}
-.complete-btn:disabled { background: var(--pkg-gray-shadow); color: var(--bg-base); }
-.complete-btn:active:not(:disabled) { background: var(--accent-blue-deep); }
-
-.toast {
-  position: fixed;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-10px);
-  background: var(--accent-blue);
-  color: #fff;
-  padding: 12px 24px;
-  border-radius: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0;
-  transition: all 0.3s;
-  pointer-events: none;
-  z-index: 1000;
-  box-shadow: 0 4px 20px rgba(15,101,198,0.25);
-  letter-spacing: 0.15em;
-}
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast.error {
-  background: var(--accent-red);
-  box-shadow: 0 4px 20px rgba(239,74,63,0.25);
-}
-
-.modal-backdrop {
-  position: fixed; inset: 0;
-  background: rgba(31,34,36,0.55);
-  display: none; align-items: center; justify-content: center;
-  padding: 20px; z-index: 100;
-}
-.modal-backdrop.show { display: flex; }
-.modal {
-  background: var(--bg-card);
-  border-radius: 2px;
-  padding: 24px;
-  width: 100%;
-  max-width: 400px;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-.modal h3 {
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 20px;
-  letter-spacing: 0.15em;
-  color: var(--text-primary);
-  text-transform: uppercase;
-}
-.modal-field { margin-bottom: 14px; }
-.modal-field label {
-  display: block;
-  font-size: 9px;
-  color: var(--text-muted);
-  font-weight: 500;
-  margin-bottom: 6px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.modal-actions { display: flex; gap: 8px; margin-top: 20px; }
-.modal-actions button {
-  flex: 1;
-  padding: 12px;
-  border-radius: 1px;
-  font-size: 12px;
-  font-weight: 600;
-  border: none;
-  letter-spacing: 0.15em;
-}
-.btn-primary { background: var(--accent-blue); color: #fff; }
-.btn-secondary { background: var(--pkg-gray-light); color: var(--text-secondary); }
-
-/* お客様に見せるボタン(レジ画面) */
-.show-customer-btn {
-  width: 100%;
-  background: var(--bg-deep);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  padding: 18px 20px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-.show-customer-btn:active:not(:disabled) { opacity: 0.85; }
-.show-customer-btn:disabled { background: var(--pkg-gray-shadow); color: var(--bg-base); }
+/* === 重ねて出す画面 === */
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(20,40,52,0.42); }
+.modal-backdrop.show { display: flex; animation: fade 0.16s ease-out; }
+.modal-backdrop.show .modal { animation: rise 0.2s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: scale(0.97); } }
+.modal { width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; background: linear-gradient(170deg, #FFFFFF 60%, #F3FAFD); border-radius: 26px; padding: 24px; box-shadow: 0 24px 64px rgba(20,40,52,0.32); }
+.modal h3 { font-size: 20px; font-weight: 700; line-height: 1.45; margin-bottom: 16px; overflow-wrap: anywhere; }
+.modal .field { margin-bottom: 14px; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.modal-actions .btn { min-height: 54px; }
+.copy-note, .confirm-body { font-size: 15px; line-height: 1.75; color: var(--text-2); }
+.copy-note strong { color: var(--text); }
+.confirm-body strong { color: var(--text); font-size: 17px; }
+#modal-confirm h3 { margin-bottom: 10px; }
+.modal.panel { max-width: 700px; display: flex; flex-direction: column; overflow: hidden; }
+#modal-history .modal.panel { height: min(88vh, 900px); } /* タブを替えても位置が動かないように高さを固定 */
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-shrink: 0; }
+.modal.panel .panel-head h3 { margin: 0; }
+.panel-summary { font-size: 15px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 10px; }
+.history-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: var(--r-pill); background: var(--lav); flex-shrink: 0; }
+.history-tab { height: 46px; border-radius: var(--r-pill); font-size: 16px; font-weight: 600; color: var(--text-2); }
+.history-tab.active { background: var(--card-solid); color: var(--indigo-text); box-shadow: var(--shadow-s); }
+.sold-table { width: 100%; border-collapse: collapse; font-size: 20px; }
+.sold-table th, .sold-table td { padding: 14px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.sold-table th { font-size: 14px; font-weight: 500; color: var(--text-2); padding: 8px 12px; position: sticky; top: 0; background: #fff; }
+.sold-table td { font-weight: 600; }
+.sold-table .sname { text-align: left; white-space: normal; width: 45%; }
+.sold-table tfoot td { font-weight: 700; color: var(--indigo-text); background: var(--lav); border: none; }
+.sold-table tfoot td:first-child { border-radius: 16px 0 0 16px; }
+.sold-table tfoot td:last-child { border-radius: 0 16px 16px 0; }
+.order-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.order-item:last-child { border-bottom: none; }
+.order-item .time { font-size: 14px; color: var(--text-2); }
+.order-item .order-no { font-weight: 700; color: var(--indigo-text); margin-right: 10px; }
+.order-item .items-line { font-size: 16px; font-weight: 600; line-height: 1.6; margin: 2px 0; }
+.order-item .total-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.order-item .amt { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.order-item .meta { font-size: 14px; color: var(--text-2); }
+.tasting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.tasting-row:last-child { border-bottom: none; }
+.tasting-name { font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.tasting-count { font-size: 14px; color: var(--text-2); }
+.tasting-stepper .qty-btn { width: 54px; height: 54px; }
+.tasting-stepper .plus { background: var(--grad); color: #fff; }
+.tasting-stepper .plus:active:not(:disabled) { background: var(--grad-press); }
+.tasting-btn { min-height: 54px; padding: 0 16px; border-radius: var(--r-tile); background: var(--lav); color: #2C4252; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.tasting-btn small { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.tasting-btn:active:not(:disabled) { background: var(--lav-press); }
+.tasting-btn:disabled { opacity: 0.45; }
+.tasting-undo { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 12px; padding: 8px 16px; border-radius: var(--r-tile); background: var(--neutral); font-size: 15px; font-weight: 500; flex-shrink: 0; }
+.tasting-undo:active { background: var(--lav-press); }
 
 /* === お客様画面: 合計金額だけを画面の真ん中に大きく出す === */
-#screen-customer {
-  background: var(--accent-blue);
-  color: #fff;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-}
-.customer-back {
-  position: absolute;
-  top: 0; left: 0;
-  background: none;
-  border: none;
-  padding: 16px 20px;
-  font-size: 14px;
-  color: rgba(255,255,255,0.75);
-}
-.customer-total {
-  position: relative; /* 「合計」の文字は上に浮かせ、金額そのものを画面の中央に置く */
-  line-height: 1;
-  white-space: nowrap;
-  letter-spacing: 0;
-  font-feature-settings: "tnum";
-}
-.customer-total .clabel {
-  position: absolute;
-  bottom: 100%;
-  left: 0; right: 0;
-  text-align: center;
-  font-size: 0.26em;
-  letter-spacing: 0.3em;
-  text-indent: 0.3em;
-  margin-bottom: 0.3em;
-}
-
-/* 履歴・試食パネル */
-.modal.panel {
-  max-width: 660px;
-  max-height: 88vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-  flex-shrink: 0;
-}
-.modal.panel .panel-head h3 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: 0.08em; }
-.panel-summary { font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; flex-shrink: 0; }
-.panel-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
-.panel-close {
-  background: var(--bg-deep);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  padding: 12px 22px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.panel .order-item { padding: 14px; font-size: 17px; }
-.panel .order-item .time { font-size: 14px; }
-.panel .order-item .items-line { color: var(--text-primary); font-weight: 600; line-height: 1.6; }
-.panel .order-item .total-line .amt { font-size: 18px; }
-.panel .order-item .total-line .meta { font-size: 13px; }
-.order-item .order-no { font-weight: 700; color: var(--accent-blue-deep); margin-right: 8px; }
-
-/* 履歴の切り替えタブと、商品ごとの表 */
-#modal-history .modal.panel { height: min(88vh, 900px); } /* タブを替えても位置が動かないように高さを固定 */
-.history-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; flex-shrink: 0; }
-.history-tab {
-  background: #fff;
-  border: 1px solid var(--border-medium);
-  border-radius: 2px;
-  padding: 14px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-.history-tab.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
-.sold-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 19px; }
-.sold-table th, .sold-table td { border: 1px solid var(--border-light); padding: 13px 12px; text-align: right; white-space: nowrap; }
-.sold-table th { font-size: 13px; font-weight: 600; color: var(--text-secondary); background: var(--bg-card); padding: 8px 12px; }
-.sold-table td { font-weight: 600; font-feature-settings: "tnum"; }
-.sold-table .sname { text-align: left; white-space: normal; width: 45%; }
-.sold-table tfoot td { font-weight: 800; background: var(--accent-blue-soft); }
-
-.tasting-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 150px;
-  gap: 24px;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border-light);
-}
-.tasting-row:last-child { border-bottom: none; }
-.tasting-name { font-size: 17px; font-weight: 700; }
-.tasting-count { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-top: 3px; }
-.tasting-btn {
-  background: #fff;
-  border: 1px solid var(--border-medium);
-  border-radius: 2px;
-  padding: 10px 6px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.4;
-}
-.tasting-btn small { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-.tasting-stepper { display: flex; align-items: center; gap: 10px; }
-.tasting-stepper .qty-btn { width: 54px; height: 54px; font-size: 26px; }
-.tasting-stepper .qty-btn:disabled { opacity: 0.35; }
-.tasting-stepper .qty-btn.plus { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
-.tasting-stepper .qty-btn.plus:active { background: var(--accent-blue-deep); }
-.tasting-stepper .qty-num { font-size: 26px; min-width: 44px; }
-.tasting-btn:active:not(:disabled) { background: var(--accent-blue-soft); }
-.tasting-btn:disabled { opacity: 0.4; }
-.tasting-undo {
-  width: 100%;
-  margin-top: 12px;
-  padding: 14px;
-  background: transparent;
-  border: 1px dashed var(--border-medium);
-  border-radius: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
+#screen-customer { align-items: center; justify-content: center; font-weight: 700; background: radial-gradient(60% 70% at 85% 100%, rgba(229,0,18,0.07), transparent 70%), radial-gradient(60% 70% at 10% 0%, rgba(0,139,207,0.18), transparent 70%), #fff; }
+#screen-customer .back-btn { position: absolute; top: 14px; left: 16px; }
+.customer-total { position: relative; /* 「合計」の文字は上に浮かせ、金額そのものを画面の中央に置く */ line-height: 1; white-space: nowrap; letter-spacing: -0.045em; }
+.customer-total .clabel { position: absolute; bottom: 100%; left: 0; right: 0; text-align: center; font-size: 0.18em; font-weight: 600; letter-spacing: 0; color: var(--indigo-text); margin-bottom: 0.35em; }
 
 /* === 売上画面 === */
-#screen-stats .content { flex: 1; overflow-y: auto; padding: 24px 16px; }
-.stat-big-card {
-  background: var(--bg-deep);
-  color: #fff;
-  border-radius: 2px;
-  padding: 24px 22px;
-  margin-bottom: 18px;
-  position: relative;
-  overflow: hidden;
-}
-/* パッケージのシールを再現した装飾 */
-.stat-big-card::before {
-  content: '';
-  position: absolute;
-  top: -15px; right: 30px;
-  width: 70px; height: 70px;
-  background: var(--accent-red);
-  border-radius: 50%;
-  opacity: 0.95;
-  transform: rotate(-15deg);
-  border-radius: 60% 50% 55% 45% / 50% 60% 40% 50%;
-}
-.stat-big-card::after {
-  content: '';
-  position: absolute;
-  top: 10px; right: -15px;
-  width: 60px; height: 60px;
-  background: var(--accent-blue);
-  border-radius: 50%;
-  opacity: 0.95;
-  border-radius: 50% 55% 45% 60% / 55% 45% 60% 50%;
-}
-.stat-big-card .label {
-  font-size: 10px;
-  opacity: 0.7;
-  margin-bottom: 8px;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  position: relative; z-index: 1;
-}
-.stat-big-card .amount {
-  font-size: 34px;
-  font-weight: 700;
-  margin-bottom: 16px;
-  position: relative; z-index: 1;
-  letter-spacing: -0.01em;
-  font-feature-settings: "tnum";
-}
-.stat-big-card .sub {
-  display: flex;
-  gap: 16px;
-  font-size: 11px;
-  opacity: 0.8;
-  position: relative; z-index: 1;
-  letter-spacing: 0.1em;
-}
-.product-rank-list {
-  background: var(--bg-card);
-  border-radius: 2px;
-  border: 1px solid var(--border-light);
-  padding: 4px 16px;
-}
-.product-rank-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 4px;
-  border-bottom: 1px solid var(--border-light);
-}
+.stats-top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); }
+.stats-main, .stats-top .tint { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px 20px; min-height: 124px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.stats-main { background: var(--glass-grad); border: 1.5px solid #fff; justify-content: center; }
+.stats-main small { font-size: 15px; font-weight: 500; color: #454C55; }
+.stats-main .big { font-size: 44px; font-weight: 700; line-height: 1.25; letter-spacing: -0.035em; white-space: nowrap; }
+.stats-top .tint-label { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.stats-top .tint-label .ic { width: 38px; height: 38px; padding: 9px; border-radius: 12px; background: var(--card-solid); box-shadow: var(--shadow-s); color: var(--tertiary); }
+.stats-top .tint-aqua .tint-label .ic { color: var(--primary); }
+.tint-num { font-size: 28px; font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tint-foot { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.product-rank-list, .order-list { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 4px 20px; }
+.product-rank-item { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .product-rank-item:last-child { border-bottom: none; }
-.product-rank-item .rank {
-  font-size: 11px;
-  color: var(--text-muted);
-  font-weight: 600;
-  width: 28px;
-  font-feature-settings: "tnum";
-  letter-spacing: 0.05em;
-}
-.product-rank-item .pname {
-  flex: 1;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.product-rank-item .pqty {
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-.product-rank-item .pamount {
-  font-size: 13px;
-  color: var(--text-primary);
-  font-weight: 600;
-  min-width: 70px;
-  text-align: right;
-  font-feature-settings: "tnum";
-}
+.product-rank-item .rank { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--lav); font-size: 14px; font-weight: 700; color: var(--indigo-text); flex-shrink: 0; }
+.product-rank-item .pname { flex: 1; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.product-rank-item .pqty { font-size: 14px; font-weight: 600; padding: 3px 11px; border-radius: var(--r-pill); background: #E3F2FA; color: #00669E; }
+.product-rank-item .pamount { min-width: 86px; text-align: right; font-size: 17px; font-weight: 700; }
+.stats-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--gap); }
+.stats-list .marche-card { margin: 0; }
+.stats-list .marche-card:active { background: var(--lav); }
+.export-note { font-size: 15px; line-height: 1.7; color: var(--text-2); margin-bottom: 14px; }
+.export-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stats-close { margin-top: 26px; }
 
-.order-list-section { margin-top: 22px; }
-.order-item {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 1px;
-  padding: 12px;
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-.order-item .time {
-  font-size: 10px;
-  color: var(--text-muted);
-  margin-bottom: 5px;
-  letter-spacing: 0.08em;
-  font-feature-settings: "tnum";
-}
-.order-item .items-line {
-  color: var(--text-secondary);
-  margin-bottom: 5px;
-}
-.order-item .total-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.order-item .total-line .amt {
-  font-weight: 700;
-  color: var(--text-primary);
-  font-size: 14px;
-  font-feature-settings: "tnum";
-}
-.order-item .total-line .meta {
-  color: var(--text-muted);
-  font-size: 10px;
-  font-feature-settings: "tnum";
-}
-
-/* レジ画面の横向きレイアウト最適化 */
-/* 13インチの横向きは幅に余裕があるので6個並べる */
-@media (orientation: landscape) and (min-width: 1000px) and (min-height: 901px) {
-  .products-grid { --cols: 6; }
-  .products-grid:has(> :nth-child(5)) {
-    grid-auto-columns: calc((100% - (var(--cols) - 1) * 8px) / var(--cols));
-  }
-  .products-grid:has(> :nth-child(7)) {
-    grid-auto-columns: calc((100% - var(--cols) * 8px) / (var(--cols) + 0.35));
-  }
-}
-
-/* 横向きで高さが足りないiPad: 左=商品と注文、右=会計 */
-@media (orientation: landscape) and (max-height: 900px) {
-  .register-main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    grid-template-rows: minmax(0, auto) minmax(200px, 1fr);
-  }
-  .register-bottom { display: contents; }
-  .cash-pane { grid-column: 2; grid-row: 1 / 3; }
-  .cart-fixed-bottom { display: flex; align-items: center; gap: 20px; }
-  .cart-fixed-bottom .show-customer-btn { width: auto; order: -1; }
-  .cart-fixed-bottom .total-row { flex: 1; border-top: none; padding-top: 0; margin-bottom: 0; }
-}
-
-/* 小さめのiPad: 余白を詰めて、テンキーの高さを確保する */
-@media (max-width: 900px), (orientation: landscape) and (max-height: 900px) {
-  .cash-pane { padding: 12px; }
-  .cash-pane .cash-display { padding: 10px 18px; margin-bottom: 8px; }
-  .cash-pane .quick-cash-row button { padding: 14px 0; }
-  .change-card { padding: 12px; }
-  #change-wrap { min-height: 100px; }
-  .action-row { margin-top: 10px; }
-}
-.register-header .back-btn, .register-stats, .icon-btn { white-space: nowrap; }
-@media (max-width: 800px) {
-  .register-header { padding: 14px 10px; }
-  .register-header .back-btn { padding: 4px 0; }
-  .register-header-actions { gap: 5px; }
-  .register-stats { gap: 5px; font-size: 12px; letter-spacing: 0; }
-  .register-stats .val { font-size: 14px; }
-  .icon-btn { padding: 11px 9px; letter-spacing: 0; }
-}
-
-/* くらくらべブランドマーク */
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-right: 10px;
-}
-.brand-dot {
-  display: inline-block;
-  width: 9px; height: 9px;
-}
-.brand-dot.red {
-  background: var(--accent-red);
-  border-radius: 60% 50% 55% 45% / 50% 60% 40% 50%;
-}
-.brand-dot.blue {
-  background: var(--accent-blue);
-  border-radius: 50% 55% 45% 60% / 55% 45% 60% 50%;
+@media (prefers-reduced-motion: reduce) {
+  *, .modal-backdrop.show, .modal-backdrop.show .modal { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
 <body>
 
+<!-- アイコン（絵文字は使わず、線の太さをそろえる） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 19zM9.500 20.500V14h5v6.500"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v6a2.500 2.500 0 005 0V3M9.500 3v18M17 21v-7M17 14c-2 0-2.500-2-2.500-5S15.500 3 17 3z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M4.500 16.500V18a2 2 0 002 2h11a2 2 0 002-2v-1.500"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 11.500V16M12 8h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.500"/><circle cx="9" cy="16" r="2.500"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="M9 5.500h9.500a2 2 0 012 2v9a2 2 0 01-2 2H9L3 12zM11.500 9.500l5 5M16.500 9.500l-5 5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5L4.500 9l4 4M5 9h9a5 5 0 010 10H9"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.5-4 3.200-6 7-6s6.500 2 7 6"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.500 8h13l1 12h-15zM9 10.500V7a3 3 0 016 0v3.500"/></symbol>
+  <symbol id="i-yen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9 8l3 4 3-4M12 12v4.500M9.500 12.500h5M9.500 14.800h5"/></symbol>
+  <symbol id="i-rise" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-fall" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4zM4.500 12.500L12 16l7.500-3.500M4.500 16.500L12 20l7.500-3.500"/></symbol>
+</svg>
+
 <!-- ホーム画面 -->
 <div class="screen active" id="screen-home">
-  <div class="app-header">
-    <h1>
-      <span class="brand-mark">
-        <span class="brand-dot red"></span>
-        <span class="brand-dot blue"></span>
-      </span>
-      <span>マルシェレジアプリ</span>
-    </h1>
-    <button class="menu-btn" onclick="showAllStats()">📊</button>
+  <div class="bar-top">
+    <div class="brand"><img src="data:image/png;base64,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" alt="COCO MITAKE" width="333" height="168"></div>
+    <nav class="pill-nav">
+      <button class="nav-btn active" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>ホーム</button>
+      <button class="nav-btn" onclick="openTemplate()"><svg class="ic"><use href="#i-list"/></svg><span>基本メニュー <span id="template-count">0</span></span></button>
+      <button class="nav-btn" onclick="showAllStats()"><svg class="ic"><use href="#i-chart"/></svg>売上</button>
+    </nav>
+    <button class="btn btn-primary" onclick="openNewMarcheModal()"><svg class="ic"><use href="#i-plus"/></svg>新しいマルシェ</button>
   </div>
-  <div class="content">
-    <button class="new-btn" onclick="openNewMarcheModal()">＋ 新しいマルシェを始める</button>
-    <button class="template-btn" onclick="openTemplate()">基本メニューを登録・編集（<span id="template-count">0</span>品）</button>
-    <div id="marche-list"></div>
+  <div class="home-grid">
+    <div class="home-left" id="home-left"></div>
+    <div class="board"><div class="board-list" id="marche-list"></div></div>
   </div>
 </div>
 
 <!-- 基本メニュー -->
 <div class="screen" id="screen-template">
-  <div class="app-header">
-    <button class="back-btn" onclick="closeTemplate()">← もどる</button>
-    <h1>基本メニュー</h1>
-    <span style="width:60px"></span>
+  <div class="bar-top">
+    <button class="back-btn" onclick="closeTemplate()"><svg class="ic"><use href="#i-back"/></svg>もどる</button>
+    <h1 class="bar-title">基本メニュー</h1>
+    <span></span>
   </div>
   <div class="content">
     <div class="template-note">
       ここにある商品は、マルシェの設定画面で1つずつ選んで追加できます。<br>
       金額を変えても、すでにマルシェに追加した商品の金額は変わりません。
     </div>
-    <div class="setup-input-group">
-      <div class="template-row">
+    <div class="group">
+      <div class="template-row col-head">
         <div class="col-label">商品名</div>
-        <div class="col-label">単価(円)</div>
+        <div class="col-label">単価（円）</div>
         <div></div>
         <div></div>
       </div>
       <div id="template-list"></div>
-      <button class="add-product-btn" onclick="addTemplateItem()">＋ 商品を追加</button>
+      <button class="add-product-btn" onclick="addTemplateItem()"><svg class="ic"><use href="#i-plus"/></svg>商品を追加</button>
     </div>
     <div id="template-import"></div>
   </div>
@@ -1290,86 +553,91 @@ button { font-family: inherit; cursor: pointer; }
 
 <!-- 設定画面 -->
 <div class="screen" id="screen-setup">
-  <div class="app-header">
-    <button class="back-btn" onclick="goHome()">← もどる</button>
-    <h1 id="setup-marche-name">商品設定</h1>
-    <span style="width:60px"></span>
+  <div class="bar-top">
+    <button class="back-btn" onclick="goHome()"><svg class="ic"><use href="#i-back"/></svg>もどる</button>
+    <h1 class="bar-title" id="setup-marche-name">商品設定</h1>
+    <span></span>
   </div>
   <div class="content">
-    <div style="margin-bottom: 16px;">
-      <label class="section-label" style="margin: 0 0 8px;">マルシェ名 / 開催日</label>
-      <input class="setup-input" id="setup-marche-name-input" placeholder="例: 春のマルシェ" style="margin-bottom: 8px;">
-      <input class="setup-input" id="setup-marche-date-input" type="date">
+    <div class="group field-row">
+      <div class="field">
+        <label for="setup-marche-name-input">マルシェ名</label>
+        <input class="setup-input" id="setup-marche-name-input" placeholder="例: 春のマルシェ">
+      </div>
+      <div class="field">
+        <label for="setup-marche-date-input">開催日</label>
+        <input class="setup-input" id="setup-marche-date-input" type="date">
+      </div>
     </div>
 
     <div class="section-label">基本メニューから選ぶ（押すと追加）</div>
     <div class="pick-list" id="setup-pick-list"></div>
 
-    <label class="section-label" style="margin: 20px 0 10px;">商品ラインナップ（≡ をつかんで上下に動かすと並べ替え）</label>
-    <div class="setup-input-group">
-      <div class="setup-row" style="margin-bottom: 8px;">
+    <div class="section-label">商品（左のつまみを上下に動かすと並べ替え）</div>
+    <div class="group">
+      <div class="setup-row col-head">
         <div></div>
         <div class="col-label">商品名</div>
-        <div class="col-label">価格(円)</div>
-        <div class="col-label">在庫(個)</div>
+        <div class="col-label">価格（円）</div>
+        <div class="col-label">在庫（個）</div>
         <div></div>
       </div>
       <div id="product-editor-list"></div>
-      <button class="add-product-btn" onclick="addProduct()">＋ 商品を追加</button>
+      <button class="add-product-btn" onclick="addProduct()"><svg class="ic"><use href="#i-plus"/></svg>商品を追加</button>
     </div>
 
-    <button class="start-register-btn" onclick="startRegister()">レジを開く →</button>
-    <button class="reset-btn" onclick="askResetMarche()">履歴をリセットして最初からにする</button>
+    <div class="sticky-action"><button class="btn btn-primary btn-block" onclick="startRegister()">レジを開く</button></div>
+    <div class="reset-wrap"><button class="btn btn-danger-plain btn-block" onclick="askResetMarche()">履歴をリセットして最初からにする</button></div>
   </div>
 </div>
 
 <!-- レジ画面 -->
 <div class="screen" id="screen-register">
-  <div class="register-header">
-    <button class="back-btn" onclick="goHome()" style="background:none;border:none;color:var(--text-on-pkg);font-size:14px;letter-spacing:0.08em;font-weight:600;">← ホーム</button>
-    <div class="register-stats" id="register-stats" style="visibility:hidden;">
-      <span>本日 <span class="val" id="reg-sales">¥0</span></span>
-      <span>/ <span class="val" id="reg-customers">0</span>人</span>
-      <span>/ <span class="val" id="reg-items">0</span>個</span>
+  <div class="bar-top">
+    <div class="reg-left">
+      <button class="back-btn" onclick="goHome()"><svg class="ic"><use href="#i-back"/></svg>ホーム</button>
+      <span class="reg-marche" id="reg-marche"></span>
     </div>
-    <div class="register-header-actions">
-      <button class="icon-btn" onclick="openHistory()">履歴</button>
-      <button class="icon-btn" onclick="openTasting()">試食 <span id="tasting-count">0</span></button>
-      <button class="icon-btn save-btn" onclick="quickSave()" id="save-btn">💾 保存</button>
-      <button class="icon-btn" id="stock-toggle-btn" onclick="toggleStock()">情報</button>
-      <button class="icon-btn" onclick="goSetup()">設定</button>
+    <nav class="pill-nav">
+      <button class="nav-btn" onclick="openHistory()"><svg class="ic"><use href="#i-clock"/></svg>履歴</button>
+      <button class="nav-btn" onclick="openTasting()"><svg class="ic"><use href="#i-fork"/></svg><span>試食 <span id="tasting-count">0</span></span></button>
+      <button class="nav-btn" onclick="quickSave()" id="save-btn"><svg class="ic"><use href="#i-save"/></svg><span>保存</span></button>
+      <button class="nav-btn" id="stock-toggle-btn" onclick="toggleStock()"><svg class="ic"><use href="#i-info"/></svg><span>情報</span></button>
+      <button class="nav-btn" onclick="goSetup()"><svg class="ic"><use href="#i-sliders"/></svg>設定</button>
+    </nav>
+    <div class="register-stats" id="register-stats" style="visibility:hidden;">
+      <div><small>本日の売上</small><span class="val" id="reg-sales">¥0</span></div>
+      <div><small>お客様</small><span class="val"><span id="reg-customers">0</span>人</span></div>
+      <div><small>販売</small><span class="val"><span id="reg-items">0</span>個</span></div>
     </div>
   </div>
   <div class="register-main">
-    <!-- 上段: 商品一覧(横長) -->
+    <!-- 商品一覧(横長) -->
     <div class="register-top">
       <div class="products-pane">
         <div class="products-grid" id="register-products"></div>
       </div>
     </div>
-    <!-- 下段: 左=注文、右=会計 -->
     <div class="register-bottom">
-      <!-- 左下: 注文カート -->
-      <div class="cart-pane">
-        <div class="cart-scroll-area">
-          <div class="cart-label">ご注文</div>
-          <div class="cart-items" id="cart-items"></div>
-        </div>
+      <!-- 注文カート -->
+      <div class="cart-pane order-pane">
+        <h2 class="card-title order-head">ご注文</h2>
+        <div class="cart-items" id="cart-items"></div>
         <div class="cart-fixed-bottom">
+          <button class="btn btn-outline" id="show-customer-btn" onclick="openCustomerView()" disabled>お客様に見せる</button>
           <div class="total-row">
-            <span class="total-label">合計</span>
+            <span class="total-label">合計<small id="cart-count">0点</small></span>
             <span class="total-amount" id="cart-total">¥0</span>
           </div>
-          <button class="show-customer-btn" id="show-customer-btn" onclick="openCustomerView()" disabled>お客様に見せる</button>
         </div>
       </div>
-      <!-- 右下: お預かり〜会計完了 -->
+      <!-- お預かり〜会計完了 -->
       <div class="cart-pane cash-pane">
         <div class="cash-section">
           <div class="cash-label-row">
             <span class="cash-label">お預かり</span>
+            <span class="cash-display" id="cash-display">¥0</span>
           </div>
-          <div class="cash-display" id="cash-display">¥0</div>
           <div class="quick-cash-row">
             <button onclick="addCash(1000)">+1,000</button>
             <button onclick="addCash(5000)">+5,000</button>
@@ -1388,13 +656,13 @@ button { font-family: inherit; cursor: pointer; }
             <button class="key" onclick="appendCash('9')">9</button>
             <button class="key full" onclick="fullCash()">全額</button>
             <button class="key" onclick="appendCash('0')">0</button>
-            <button class="key" onclick="backspaceCash()">←</button>
+            <button class="key" onclick="backspaceCash()" aria-label="1文字消す"><svg class="ic"><use href="#i-erase"/></svg></button>
           </div>
         </div>
         <div id="change-wrap"></div>
         <div class="action-row">
-          <button class="cancel-btn" onclick="cancelCart()">取消</button>
-          <button class="complete-btn" id="complete-btn" onclick="completeSale()" disabled>会計完了</button>
+          <button class="btn btn-secondary" onclick="cancelCart()">取消</button>
+          <button class="btn btn-primary complete-btn" id="complete-btn" onclick="completeSale()" disabled>会計完了</button>
         </div>
       </div>
     </div>
@@ -1403,7 +671,7 @@ button { font-family: inherit; cursor: pointer; }
 
 <!-- お客様画面 -->
 <div class="screen" id="screen-customer">
-  <button class="customer-back" onclick="closeCustomerView()">← レジにもどる</button>
+  <button class="back-btn" onclick="closeCustomerView()"><svg class="ic"><use href="#i-back"/></svg>レジにもどる</button>
   <div class="customer-total" id="customer-total">
     <div class="clabel">合計</div>
     <span id="customer-amount"></span>
@@ -1412,33 +680,33 @@ button { font-family: inherit; cursor: pointer; }
 
 <!-- 売上画面 -->
 <div class="screen" id="screen-stats">
-  <div class="app-header">
-    <button class="back-btn" onclick="goHome()">← もどる</button>
-    <h1 id="stats-title">売上</h1>
-    <span style="width:60px"></span>
+  <div class="bar-top">
+    <button class="back-btn" onclick="goHome()"><svg class="ic"><use href="#i-back"/></svg>もどる</button>
+    <h1 class="bar-title" id="stats-title">売上</h1>
+    <span></span>
   </div>
   <div class="content" id="stats-content"></div>
 </div>
 
 <!-- トースト -->
-<div class="toast" id="toast">ありがとうございました</div>
+<div class="toast" id="toast" role="status">ありがとうございました</div>
 
 <!-- 新規マルシェモーダル -->
 <div class="modal-backdrop" id="modal-new-marche">
   <div class="modal">
     <h3 id="new-marche-title">新しいマルシェ</h3>
-    <div class="modal-field">
-      <label>マルシェ名</label>
+    <div class="field">
+      <label for="new-marche-name">マルシェ名</label>
       <input class="setup-input" id="new-marche-name" placeholder="例: 春のマルシェ">
     </div>
-    <div class="modal-field">
-      <label>開催日</label>
+    <div class="field">
+      <label for="new-marche-date">開催日</label>
       <input class="setup-input" id="new-marche-date" type="date">
     </div>
     <div class="copy-note" id="new-marche-copy-note"></div>
     <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeNewMarcheModal()">キャンセル</button>
-      <button class="btn-primary" onclick="createNewMarche()">作成</button>
+      <button class="btn btn-secondary" onclick="closeNewMarcheModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="createNewMarche()">作成</button>
     </div>
   </div>
 </div>
@@ -1449,8 +717,8 @@ button { font-family: inherit; cursor: pointer; }
     <h3 id="confirm-title"></h3>
     <div class="confirm-body" id="confirm-body"></div>
     <div class="modal-actions">
-      <button class="btn-secondary" onclick="closePanel('modal-confirm')">やめる</button>
-      <button class="btn-danger" id="confirm-ok"></button>
+      <button class="btn btn-secondary" onclick="closePanel('modal-confirm')">やめる</button>
+      <button class="btn btn-danger" id="confirm-ok"></button>
     </div>
   </div>
 </div>
@@ -1460,7 +728,7 @@ button { font-family: inherit; cursor: pointer; }
   <div class="modal panel">
     <div class="panel-head">
       <h3>売れた履歴</h3>
-      <button class="panel-close" onclick="closePanel('modal-history')">閉じる</button>
+      <button class="btn btn-secondary" onclick="closePanel('modal-history')">閉じる</button>
     </div>
     <div class="history-tabs">
       <button class="history-tab" id="history-tab-orders" onclick="showHistoryTab('orders')">お客さんごと</button>
@@ -1476,7 +744,7 @@ button { font-family: inherit; cursor: pointer; }
   <div class="modal panel">
     <div class="panel-head">
       <h3>試食</h3>
-      <button class="panel-close" onclick="closePanel('modal-tasting')">閉じる</button>
+      <button class="btn btn-secondary" onclick="closePanel('modal-tasting')">閉じる</button>
     </div>
     <div class="panel-summary" id="tasting-summary"></div>
     <div class="panel-body" id="tasting-list"></div>
@@ -1486,6 +754,7 @@ button { font-family: inherit; cursor: pointer; }
 
 <script>
 const STORAGE_KEY = 'marche-pos-TEST'; // 名前は変えないこと: 変えると登録済みの商品や売上が見えなくなる
+const icon = name => `<svg class="ic"><use href="#i-${name}"/></svg>`;
 
 // いつも出す定番の商品。基本メニューに必ず入る(消せないが、名前と単価はアプリ上で変えられる)
 const REGULARS = [
@@ -1549,10 +818,11 @@ function startRegister() {
 
 function renderHome() {
   document.getElementById('template-count').textContent = templateItems().length;
-  const list = document.getElementById('marche-list');
   const marches = [...state.data.marches].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  document.getElementById('home-left').innerHTML = renderDashboard(marches);
+  const list = document.getElementById('marche-list');
   if (marches.length === 0) {
-    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text-muted);font-size:12px;line-height:1.8;letter-spacing:0.05em;">まだマルシェがありません<br>上のボタンから始めましょう</div>';
+    list.innerHTML = '<div class="card empty-note">まだマルシェがありません。<br>「新しいマルシェ」から始めてください。</div>';
     return;
   }
   const active = marches.filter(m => m.status === 'active');
@@ -1568,25 +838,113 @@ function renderHome() {
   }
   list.innerHTML = html;
 }
+function renderSpecs(stats) {
+  return `<div class="trio">
+      <span><b>¥${stats.totalSales.toLocaleString()}</b>売上</span>
+      <span><b>${stats.customers}</b>お客様</span>
+      <span><b>${stats.itemsSold}</b>販売</span>
+      ${stats.tastings > 0 ? `<span><b>${stats.tastings}</b>試食</span>` : ''}
+    </div>`;
+}
+function statusTag(m) { return m.status === 'active' ? '<span class="tag ok">開催中</span>' : '<span class="tag">終了</span>'; }
 function renderMarcheCard(m) {
-  const stats = calcMarcheStats(m);
   const isActive = m.status === 'active';
-  return `<div class="marche-card ${isActive ? 'active-marche' : ''}" onclick="openMarche('${m.id}')">
-    <div class="card-actions" onclick="event.stopPropagation()">
-      <button class="card-copy" onclick="openCopyMarcheModal('${m.id}')">複製</button>
-      <button class="card-delete" onclick="askDeleteMarche('${m.id}')">削除</button>
-    </div>
-    <div class="name">${escapeHtml(m.name || '(無題)')} ${isActive ? '<span class="badge">開催中</span>' : ''}</div>
+  return `<div class="marche-card" onclick="openMarche('${m.id}')">
+    <div class="mc-top"><div class="name">${escapeHtml(m.name || '(無題)')}</div>${statusTag(m)}</div>
     <div class="date">${formatDate(m.date)}</div>
-    <div class="stats">
-      <span>売上 ¥${stats.totalSales.toLocaleString()}</span>
-      <span>·</span>
-      <span>${stats.customers}人</span>
-      <span>·</span>
-      <span>${stats.itemsSold}個</span>
-      ${stats.tastings > 0 ? `<span>·</span><span>試食 ${stats.tastings}個</span>` : ''}
+    ${renderSpecs(calcMarcheStats(m))}
+    <div class="card-actions" onclick="event.stopPropagation()">
+      <button class="btn ${isActive ? 'btn-primary' : 'btn-outline'} card-open" onclick="openMarche('${m.id}')">${isActive ? 'レジを開く' : '売上を見る'}</button>
+      <button class="btn card-copy" onclick="openCopyMarcheModal('${m.id}')">複製</button>
+      <button class="btn card-delete" onclick="askDeleteMarche('${m.id}')">削除</button>
     </div>
   </div>`;
+}
+
+// ========================
+// ホームの左側(記録から計算して見せるだけ。データは変えない)
+// ========================
+let homeBarId = null; // 売上のグラフで選んでいるマルシェ
+function pickHomeBar(id) { homeBarId = id; renderHome(); }
+function meter(ratio) { return `<span class="meter"><i style="width:${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%"></i></span>`; }
+function renderDashboard(marches) {
+  const all = marches.map(m => ({ m, s: calcMarcheStats(m) }));
+  const sum = key => all.reduce((n, x) => n + x.s[key], 0);
+  const sales = sum('totalSales'), customers = sum('customers');
+  const focus = all.find(x => x.m.status === 'active') || all[0];
+
+  // 売上のグラフ: 新しい6回分を、古い順に左から。点を押すと、その回の金額を上に出す
+  const pts = all.slice(0, 6).reverse();
+  let at = pts.findIndex(x => x.m.id === homeBarId);
+  if (at < 0) at = Math.max(0, pts.indexOf(focus));
+  const max = Math.max(1, ...pts.map(x => x.s.totalSales));
+  const pos = pts.map((x, i) => [(i + 0.5) / pts.length * 100, 92 - x.s.totalSales / max * 78]);
+  const line = pos.map(([x, y], i) => {
+    if (i === 0) return `M${x} ${y}`;
+    const [px, py] = pos[i - 1], mid = (px + x) / 2;
+    return `C${mid} ${py} ${mid} ${y} ${x} ${y}`;
+  }).join('');
+  const picked = pts[at];
+  const before = picked && all[all.indexOf(picked) + 1]; // 1つ前の回
+  let trend = '';
+  if (before && before.s.totalSales > 0) {
+    const diff = Math.round((picked.s.totalSales / before.s.totalSales - 1) * 100);
+    if (Math.abs(diff) < 1000) trend = `<span class="trend ${diff < 0 ? 'down' : ''}">${icon(diff < 0 ? 'fall' : 'rise')}前回より${diff < 0 ? '−' : '+'}${Math.abs(diff)}%</span>`;
+  }
+  const chart = !picked ? '<div class="empty-note">マルシェを始めると、ここに売上のグラフが出ます。</div>' : `
+    <div class="chart">
+      <div class="chart-plot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#008BCF" stop-opacity="0.34"/><stop offset="1" stop-color="#008BCF" stop-opacity="0.02"/></linearGradient></defs>
+          ${pos.length > 1 ? `<path d="${line}L${pos[pos.length - 1][0]} 100L${pos[0][0]} 100z" fill="url(#g-area)"/><path d="${line}" fill="none" stroke="#008BCF" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round"/>` : ''}
+        </svg>
+        ${pos.map(([x, y], i) => `<i class="chart-dot ${i === at ? 'on' : ''}" style="left:${x}%;top:${y}%"></i>`).join('')}
+      </div>
+      <div class="chart-cols">${pts.map((x, i) => {
+        const d = (x.m.date || '').split('-');
+        return `<button class="chart-col ${i === at ? 'on' : ''}" onclick="pickHomeBar('${x.m.id}')" aria-label="${escapeHtml(x.m.name)} ¥${x.s.totalSales.toLocaleString()}"><span>${d.length === 3 ? `${+d[1]}/${+d[2]}` : '-'}</span></button>`;
+      }).join('')}</div>
+    </div>`;
+
+  // 開催中のマルシェ(なければいちばん新しいもの)
+  let hero = `<div class="hero"><div class="hero-glass"><div><div class="hero-name">はじめてのマルシェを作りましょう</div></div><button class="btn btn-primary" onclick="openNewMarcheModal()">新しいマルシェ</button></div></div>`;
+  if (focus) {
+    const stock = (focus.m.products || []).reduce((n, p) => n + (p.stock || 0), 0);
+    const rate = stock > 0 ? focus.s.itemsSold / stock : 0;
+    hero = `<div class="hero"><div class="hero-glass">
+      <div>${statusTag(focus.m)}<div class="hero-name">${escapeHtml(focus.m.name || '(無題)')}</div><div class="hero-date">${formatDate(focus.m.date)}</div></div>
+      <div class="hero-meter"><div><span>売れた数</span><span>${focus.s.itemsSold} / ${stock}個</span></div>${meter(rate)}</div>
+      <button class="btn btn-primary" onclick="openMarche('${focus.m.id}')">${focus.m.status === 'active' ? 'レジを開く' : '売上を見る'}</button>
+    </div></div>`;
+  }
+
+  // よく売れた商品: 全部のマルシェを合わせて、名前ごとに数える
+  const sold = new Map();
+  marches.forEach(m => calcSoldRows(m).forEach(r => sold.set(r.name, (sold.get(r.name) || 0) + r.qty)));
+  const top = [...sold.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const tile = (name, color, label, value) => `<div class="stat-tile"><span class="icon-tile ${color}">${icon(name)}</span><div><small>${label}</small><div class="val">${value}</div></div></div>`;
+
+  return `
+    <div class="card sales-card">
+      <div class="sales-head">
+        <div style="min-width:0"><div class="lb">${picked ? `${escapeHtml(picked.m.name || '(無題)')}の売上` : '売上'}</div>
+          <div class="chart-num">¥${(picked ? picked.s.totalSales : 0).toLocaleString()}${trend}</div></div>
+        <div class="sum-chip">これまで<b>¥${sales.toLocaleString()}</b></div>
+      </div>
+      ${chart}
+    </div>
+    ${hero}
+    <div class="card rank-card">
+      <h2 class="card-title">よく売れた商品</h2>
+      ${top.length ? `<div class="rank-list">${top.map(([name, qty]) => `
+        <div class="rank-row"><div><span>${escapeHtml(name)}</span><b>${qty}個</b></div>${meter(qty / top[0][1])}</div>`).join('')}</div>` : '<div class="empty-note">売れた商品が、ここに多い順で並びます。</div>'}
+    </div>
+    <div class="tiles">
+      ${tile('person', 'c1', 'お客様', `${customers.toLocaleString()}人`)}
+      ${tile('bag', 'c2', '販売', `${sum('itemsSold').toLocaleString()}個`)}
+      ${tile('yen', 'c3', '1人あたり', `¥${(customers > 0 ? Math.round(sales / customers) : 0).toLocaleString()}`)}
+      ${tile('fork', 'c4', '試食', `${sum('tastings').toLocaleString()}個`)}
+    </div>`;
 }
 
 function openMarche(id) {
@@ -1655,16 +1013,16 @@ function renderSetupProducts() {
   const list = document.getElementById('product-editor-list');
   renderPickList(m);
   if (m.products.length === 0) {
-    list.innerHTML = '<div class="setup-empty">まだ商品がありません。<br>上の基本メニューを押すか、「＋ 商品を追加」で入力してください。</div>';
+    list.innerHTML = '<div class="setup-empty">まだ商品がありません。<br>上の基本メニューを押すか、「商品を追加」で入力してください。</div>';
     return;
   }
   list.innerHTML = m.products.map((p, i) => `
-    <div class="setup-row" data-index="${i}" style="margin-bottom: 6px;">
-      <button class="drag-handle" aria-label="並べ替え" onpointerdown="startProductDrag(event)" onpointermove="moveProductDrag(event)" onpointerup="endProductDrag(event, true)" onpointercancel="endProductDrag(event, false)">≡</button>
+    <div class="setup-row" data-index="${i}">
+      <button class="icon-only drag-handle" aria-label="並べ替え" onpointerdown="startProductDrag(event)" onpointermove="moveProductDrag(event)" onpointerup="endProductDrag(event, true)" onpointercancel="endProductDrag(event, false)">${icon('grip')}</button>
       <input class="setup-input" value="${escapeHtml(p.name)}" placeholder="商品名" oninput="updateProductField(${i}, 'name', this.value)">
       <input class="setup-input" type="number" value="${p.price}" placeholder="500" oninput="updateProductField(${i}, 'price', this.value)" inputmode="numeric">
       <input class="setup-input" type="number" value="${p.stock || ''}" placeholder="個数" oninput="updateProductField(${i}, 'stock', this.value)" inputmode="numeric">
-      <button class="delete-btn" onclick="removeProduct(${i})">✕</button>
+      <button class="icon-only delete-btn" aria-label="この商品を外す" onclick="removeProduct(${i})">${icon('close')}</button>
     </div>
   `).join('');
 }
@@ -1701,7 +1059,7 @@ function renderPickList(m) {
   const names = (m.products || []).map(p => (p.name || '').trim());
   document.getElementById('setup-pick-list').innerHTML = templateItems().map(t => {
     const added = names.includes(t.name.trim());
-    return `<button class="pick-btn" onclick="addFromTemplate('${t.id}')" ${added ? 'disabled' : ''}>${added ? '✓' : '＋'} ${escapeHtml(t.name)}<small>${t.price.toLocaleString()}円</small></button>`;
+    return `<button class="pick-btn" onclick="addFromTemplate('${t.id}')" ${added ? 'disabled' : ''}>${icon(added ? 'check' : 'plus')}${escapeHtml(t.name)}<small>${t.price.toLocaleString()}円</small></button>`;
   }).join('');
 }
 function addFromTemplate(templateId) {
@@ -1727,8 +1085,8 @@ function renderTemplate() {
     <div class="template-row">
       <input class="setup-input" value="${escapeHtml(t.name)}" placeholder="商品名" oninput="updateTemplateItem(${i}, 'name', this.value)">
       <input class="setup-input" type="number" value="${t.price || ''}" placeholder="単価" oninput="updateTemplateItem(${i}, 'price', this.value)" inputmode="numeric">
-      <button class="up-btn" onclick="moveTemplateItemUp(${i})" ${i === 0 ? 'disabled' : ''}>↑</button>
-      ${isRegular(t) ? '<span class="regular-mark">定番</span>' : `<button class="delete-btn" onclick="removeTemplateItem(${i})">✕</button>`}
+      <button class="icon-only up-btn" aria-label="1つ上へ" onclick="moveTemplateItemUp(${i})" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+      ${isRegular(t) ? '<span class="regular-mark">定番</span>' : `<button class="icon-only delete-btn" aria-label="この商品を消す" onclick="removeTemplateItem(${i})">${icon('close')}</button>`}
     </div>`).join('');
   // マルシェで使った商品を1つずつ取り込む(新しいマルシェ3つ分。最初から入っている見本は除く)
   const names = new Set(state.data.template.map(t => (t.name || '').trim()));
@@ -1745,7 +1103,7 @@ function renderTemplate() {
     }));
   document.getElementById('template-import').innerHTML = picks.length === 0 ? '' :
     '<div class="section-label">マルシェで使った商品から追加（押すと追加）</div><div class="pick-list">' + picks.map(x =>
-      `<button class="pick-btn" onclick="importTemplateItem('${x.marcheId}','${x.productId}')">＋ ${escapeHtml(x.name)}<small>${x.price.toLocaleString()}円</small></button>`).join('') + '</div>';
+      `<button class="pick-btn" onclick="importTemplateItem('${x.marcheId}','${x.productId}')">${icon('plus')}${escapeHtml(x.name)}<small>${x.price.toLocaleString()}円</small></button>`).join('') + '</div>';
 }
 function importTemplateItem(marcheId, productId) {
   const m = state.data.marches.find(x => x.id === marcheId);
@@ -1923,16 +1281,16 @@ function renderTasting() {
         ${t.converted > 0 ? `<div class="tasting-count">販売用から ${t.converted}個</div>` : ''}
       </div>
       <div class="tasting-stepper">
-        <button class="qty-btn" onclick="undoServed('${p.id}')" ${t.served === 0 ? 'disabled' : ''}>−</button>
+        <button class="qty-btn" aria-label="1個へらす" onclick="undoServed('${p.id}')" ${t.served === 0 ? 'disabled' : ''}>${icon('minus')}</button>
         <span class="qty-num">${t.served}</span>
-        <button class="qty-btn plus" onclick="addTasting('${p.id}','sample')">＋</button>
+        <button class="qty-btn plus" aria-label="1個ふやす" onclick="addTasting('${p.id}','sample')">${icon('plus')}</button>
       </div>
       <button class="tasting-btn" onclick="addTasting('${p.id}','stock')" ${stockRem <= 0 ? 'disabled' : ''}>販売用から回す<small>残${Math.max(stockRem, 0)}</small></button>
     </div>`;
   }).join('') || '<div class="cart-empty">商品が登録されていません</div>';
   const last = (m.tastings || []).filter(t => t.source === 'stock').pop();
   document.getElementById('tasting-undo-wrap').innerHTML = last
-    ? `<button class="tasting-undo" onclick="removeTasting('${last.id}')">↶ 販売用から回した1個を元に戻す（${formatClock(last.createdAt)} ${escapeHtml(last.name)}）</button>`
+    ? `<button class="tasting-undo" onclick="removeTasting('${last.id}')">${icon('undo')}販売用から回した1個を元に戻す（${formatClock(last.createdAt)} ${escapeHtml(last.name)}）</button>`
     : '';
 }
 function addTasting(productId, source) {
@@ -2000,7 +1358,7 @@ function calcSoldRows(m) {
 }
 function renderSoldTable(m, emptyText) {
   const rows = calcSoldRows(m);
-  if (rows.length === 0) return `<div style="text-align:center;color:var(--text-muted);padding:12px;font-size:12px;">${emptyText}</div>`;
+  if (rows.length === 0) return `<div class="empty-note">${emptyText}</div>`;
   const qty = rows.reduce((s, r) => s + r.qty, 0);
   const amount = rows.reduce((s, r) => s + r.price * r.qty, 0);
   return `<table class="sold-table">
@@ -2021,7 +1379,7 @@ function renderOrderList(m, emptyText) {
         <span class="meta">預${o.cashReceived.toLocaleString()}円 → おつり${o.changeAmount.toLocaleString()}円</span>
         <span class="amt">¥${o.totalAmount.toLocaleString()}</span>
       </div>
-    </div>`).reverse().join('') || `<div style="text-align:center;color:var(--text-muted);padding:12px;font-size:12px;">${emptyText}</div>`;
+    </div>`).reverse().join('') || `<div class="empty-note">${emptyText}</div>`;
 }
 
 function getSoldOutOrder(product) {
@@ -2034,7 +1392,7 @@ function renderRegister() {
   const sorted = [...(m.products || [])].sort((a, b) => getSoldOutOrder(a) - getSoldOutOrder(b));
   const grid = document.getElementById('register-products');
   if (sorted.length === 0) {
-    grid.innerHTML = '<div class="empty-products">商品が登録されていません<br><button onclick="goSetup()">商品を追加する</button></div>';
+    grid.innerHTML = '<div class="empty-products">商品が登録されていません<br><button class="btn btn-primary" onclick="goSetup()">商品を追加する</button></div>';
   } else {
     grid.innerHTML = sorted.map(p => {
       const rem = getRemaining(p);
@@ -2042,9 +1400,11 @@ function renderRegister() {
       const isLow = rem > 0 && rem <= 3;
       return `<button class="product-btn ${isOut ? 'sold-out' : ''}" onclick="addToCart('${p.id}')">
         <div class="pname">${escapeHtml(p.name)}</div>
-        <div class="pprice">¥${p.price.toLocaleString()}</div>
-        <span class="stock-badge ${state.showStock && !isOut ? 'visible' : ''} ${isLow ? 'low' : ''}">残${rem}</span>
-        <span class="sold-label">完売</span>
+        <div class="pfoot">
+          <span class="pprice">¥${p.price.toLocaleString()}</span>
+          ${isOut ? '<span class="sold-label">完売</span>' : ''}
+        </div>
+        ${state.showStock && !isOut ? `<div class="pstock ${isLow ? 'low' : ''}">${meter(rem / p.stock)}残${rem}</div>` : ''}
       </button>`;
     }).join('');
   }
@@ -2060,6 +1420,7 @@ function renderStatsBar() {
   document.getElementById('reg-customers').textContent = stats.customers;
   document.getElementById('reg-items').textContent = stats.itemsSold;
   document.getElementById('tasting-count').textContent = stats.tastings;
+  document.getElementById('reg-marche').textContent = m.name || '';
 }
 
 function calcMarcheStats(m) {
@@ -2106,11 +1467,11 @@ function renderCart() {
       if (!p) return '';
       const sub = p.price * item.qty;
       return `<div class="cart-item">
-        <div class="cart-item-name">${escapeHtml(p.name)}</div>
+        <div class="cart-item-name">${escapeHtml(p.name)}<small>¥${p.price.toLocaleString()}</small></div>
         <div class="qty-controls">
-          <button class="qty-btn" onclick="changeCartQty('${item.productId}',-1)">−</button>
+          <button class="qty-btn" aria-label="1個へらす" onclick="changeCartQty('${item.productId}',-1)">${icon('minus')}</button>
           <span class="qty-num">${item.qty}</span>
-          <button class="qty-btn" onclick="changeCartQty('${item.productId}',1)">＋</button>
+          <button class="qty-btn" aria-label="1個ふやす" onclick="changeCartQty('${item.productId}',1)">${icon('plus')}</button>
         </div>
         <div class="cart-item-sub">¥${sub.toLocaleString()}</div>
       </div>`;
@@ -2118,6 +1479,7 @@ function renderCart() {
   }
   const total = calcCartTotal();
   document.getElementById('cart-total').textContent = '¥' + total.toLocaleString();
+  document.getElementById('cart-count').textContent = `${state.cart.reduce((n, c) => n + c.qty, 0)}点`;
   document.getElementById('show-customer-btn').disabled = state.cart.length === 0;
   renderChange();
 }
@@ -2172,15 +1534,16 @@ function renderChange() {
   }
   const change = effectiveCash - total;
   if (change < 0) {
-    wrap.innerHTML = `<div class="change-card shortage">
-      <div class="change-card-label">不足</div>
-      <div class="change-card-amount">¥${Math.abs(change).toLocaleString()}</div>
+    wrap.innerHTML = `<div class="tint tint-aqua change-card shortage">
+      <div class="tint-label">不足</div>
+      <div class="change-card-amount ${change <= -100000 ? 'long' : ''}">¥${Math.abs(change).toLocaleString()}</div>
+      ${meter(effectiveCash / total)}
     </div>`;
     btn.disabled = true;
   } else {
-    wrap.innerHTML = `<div class="change-card">
-      <div class="change-card-label">おつり</div>
-      <div class="change-card-amount">¥${change.toLocaleString()}</div>
+    wrap.innerHTML = `<div class="tint tint-aqua change-card">
+      <div class="tint-label">おつり</div>
+      <div class="change-card-amount ${change >= 100000 ? 'long' : ''}">¥${change.toLocaleString()}</div>
     </div>`;
     btn.disabled = false;
   }
@@ -2275,7 +1638,7 @@ function toggleStock() {
   state.showStock = !state.showStock;
   const btn = document.getElementById('stock-toggle-btn');
   btn.classList.toggle('active', state.showStock);
-  btn.textContent = state.showStock ? '情報 ON' : '情報';
+  btn.querySelector('span').textContent = state.showStock ? '情報 ON' : '情報';
   // ステータスバーの表示/非表示を連動
   const statsBar = document.getElementById('register-stats');
   statsBar.style.visibility = state.showStock ? 'visible' : 'hidden';
@@ -2296,43 +1659,40 @@ function renderStats(marcheId) {
     const stats = calcMarcheStats(m);
     const ranking = calcProductRanking(m);
     content.innerHTML = `
-      <div class="stat-big-card">
-        <div class="label">${formatDate(m.date)}の売上</div>
-        <div class="amount">¥${stats.totalSales.toLocaleString()}</div>
-        <div class="sub">
-          <span>お客様 ${stats.customers}人</span>
-          <span>販売 ${stats.itemsSold}個</span>
-          <span>客単価 ¥${stats.customers > 0 ? Math.round(stats.totalSales / stats.customers).toLocaleString() : 0}</span>
-        </div>
+      <div class="stats-top">
+        <div class="stats-main"><small>${formatDate(m.date)}の売上</small><span class="big">¥${stats.totalSales.toLocaleString()}</span></div>
+        <div class="tint tint-green"><div class="tint-label">${icon('bag')}販売</div><div class="tint-num">${stats.itemsSold}個</div></div>
+        <div class="tint tint-aqua"><div class="tint-label">${icon('person')}お客様</div><div class="tint-num">${stats.customers}人</div>
+          <div class="tint-foot">客単価 ¥${stats.customers > 0 ? Math.round(stats.totalSales / stats.customers).toLocaleString() : 0}</div></div>
       </div>
       <div class="section-label">商品ランキング</div>
       ${ranking.length > 0 ? `<div class="product-rank-list">${ranking.map((r, i) => `
         <div class="product-rank-item">
-          <div class="rank">${String(i+1).padStart(2,'0')}</div>
+          <div class="rank">${i + 1}</div>
           <div class="pname">${escapeHtml(r.name)}</div>
           <div class="pqty">${r.qty}個</div>
           <div class="pamount">¥${r.amount.toLocaleString()}</div>
         </div>
-      `).join('')}</div>` : '<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:12px;">売上記録なし</div>'}
+      `).join('')}</div>` : '<div class="empty-note">売上の記録はありません</div>'}
 
       ${renderTastingStats(m)}
 
       <div class="order-list-section">
         <div class="section-label">取引履歴 (${(m.orders||[]).length}件)</div>
-        ${renderOrderList(m, '取引なし')}
+        <div class="order-list">${renderOrderList(m, '取引の記録はありません')}</div>
       </div>
 
-      ${m.status === 'active' ? `<button class="start-register-btn" onclick="closeMarche('${m.id}')" style="background:var(--bg-deep);margin-top:20px;">このマルシェを終了する</button>` : ''}
+      ${m.status === 'active' ? `<div class="stats-close"><button class="btn btn-plain btn-block" onclick="closeMarche('${m.id}')">このマルシェを終了する</button></div>` : ''}
 
-      <div style="margin-top: 24px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 2px;">
-        <div class="section-label" style="margin-top:0;">データ書き出し</div>
-        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 12px;">
+      <div class="section-label">データ書き出し</div>
+      <div class="group">
+        <div class="export-note">
           下のボタンを押すと、このマルシェのデータをCSVファイルでダウンロードします。<br>
           ネットに繋がる環境で、Googleスプレッドシートに貼り付けて保存できます。
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <button class="start-register-btn" onclick="exportMarcheCSV('${m.id}')" style="margin:0; background:var(--accent-blue); padding:14px; font-size:13px;">取引データを書き出し</button>
-          <button class="start-register-btn" onclick="exportMarcheSummary('${m.id}')" style="margin:0; background:var(--text-primary); padding:14px; font-size:13px;">商品別集計を書き出し</button>
+        <div class="export-actions">
+          <button class="btn btn-tint" onclick="exportMarcheCSV('${m.id}')">取引データを書き出し</button>
+          <button class="btn btn-tint" onclick="exportMarcheSummary('${m.id}')">商品別集計を書き出し</button>
         </div>
       </div>
     `;
@@ -2343,39 +1703,28 @@ function renderStats(marcheId) {
     const totalCustomers = all.reduce((s,m) => s + calcMarcheStats(m).customers, 0);
     const totalItems = all.reduce((s,m) => s + calcMarcheStats(m).itemsSold, 0);
     content.innerHTML = `
-      <div class="stat-big-card">
-        <div class="label">累計売上</div>
-        <div class="amount">¥${totalSales.toLocaleString()}</div>
-        <div class="sub">
-          <span>${all.length}マルシェ</span>
-          <span>${totalCustomers}人</span>
-          <span>${totalItems}個</span>
-        </div>
+      <div class="stats-top">
+        <div class="stats-main"><small>マルシェ${all.length}回の売上</small><span class="big">¥${totalSales.toLocaleString()}</span></div>
+        <div class="tint tint-green"><div class="tint-label">${icon('bag')}販売</div><div class="tint-num">${totalItems}個</div></div>
+        <div class="tint tint-aqua"><div class="tint-label">${icon('person')}お客様</div><div class="tint-num">${totalCustomers}人</div></div>
       </div>
       <div class="section-label">マルシェ別</div>
-      ${all.map(m => {
+      <div class="stats-list">${all.map(m => {
         const s = calcMarcheStats(m);
         return `<div class="marche-card" onclick="openMarcheStats('${m.id}')">
           <div class="name">${escapeHtml(m.name)}</div>
           <div class="date">${formatDate(m.date)}</div>
-          <div class="stats">
-            <span>売上 ¥${s.totalSales.toLocaleString()}</span>
-            <span>·</span>
-            <span>${s.customers}人</span>
-            <span>·</span>
-            <span>${s.itemsSold}個</span>
-            ${s.tastings > 0 ? `<span>·</span><span>試食 ${s.tastings}個</span>` : ''}
-          </div>
+          ${renderSpecs(s)}
         </div>`;
-      }).join('') || '<div style="text-align:center;color:var(--text-muted);padding:20px;">データなし</div>'}
+      }).join('') || '<div class="empty-note">記録はありません</div>'}</div>
 
-      <div style="margin-top: 24px; padding: 16px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 2px;">
-        <div class="section-label" style="margin-top:0;">バックアップ</div>
-        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 12px;">
+      <div class="section-label">バックアップ</div>
+      <div class="group">
+        <div class="export-note">
           すべてのデータをバックアップファイルとして保存します。<br>
           万が一の備えとして、定期的にダウンロードしておくと安心です。
         </div>
-        <button class="start-register-btn" onclick="exportAllBackup()" style="margin:0; background:var(--text-primary); padding:14px; font-size:13px;">全データをバックアップ</button>
+        <button class="btn btn-tint btn-block" onclick="exportAllBackup()">全データをバックアップ</button>
       </div>
     `;
   }
@@ -2524,10 +1873,11 @@ function quickSave() {
 
   // ボタンを一瞬緑にして「保存完了」を伝える
   const btn = document.getElementById('save-btn');
-  btn.textContent = '✓ 保存済';
+  const setSaveLabel = (name, text) => { btn.innerHTML = `${icon(name)}<span>${text}</span>`; };
+  setSaveLabel('check', '保存済');
   btn.classList.add('saved');
   setTimeout(() => {
-    btn.textContent = '💾 保存';
+    setSaveLabel('save', '保存');
     btn.classList.remove('saved');
   }, 2000);
 }
@@ -2628,7 +1978,7 @@ function localDateStr(d) {
 function formatDate(d) {
   if (!d) return '';
   const dt = new Date(d);
-  return `${dt.getFullYear()}.${(dt.getMonth()+1).toString().padStart(2,'0')}.${dt.getDate().toString().padStart(2,'0')}`;
+  return `${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日`;
 }
 function formatClock(ts) {
   const d = new Date(ts);
