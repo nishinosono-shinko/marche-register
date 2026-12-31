@@ -412,6 +412,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 #modal-history .modal.panel { height: min(88vh, 900px); } /* タブを替えても位置が動かないように高さを固定 */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-shrink: 0; }
 .modal.panel .panel-head h3 { margin: 0; }
+.panel-buttons { display: flex; gap: 12px; }
 .panel-summary { font-size: 15px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 10px; }
 .history-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: var(--r-pill); background: var(--lav); flex-shrink: 0; }
@@ -433,6 +434,12 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .order-item .total-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .order-item .amt { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .order-item .meta { font-size: 14px; color: var(--text-2); }
+/* 編集中だけ、1件ごとに「削除」を出す */
+.order-item.editing { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-items: center; }
+.order-item.editing > :not(.order-delete) { grid-column: 1; }
+.order-delete { grid-column: 2; grid-row: 1 / 4; min-height: 48px; padding: 0 18px; border-radius: var(--r-pill); background: var(--ng-bg); color: var(--ng); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.order-delete:active { background: #FFCBD8; }
+#modal-confirm { z-index: 110; } /* 履歴の上に出す */
 .tasting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .tasting-row:last-child { border-bottom: none; }
 .tasting-name { font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
@@ -733,7 +740,10 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
   <div class="modal panel">
     <div class="panel-head">
       <h3>売れた履歴</h3>
-      <button class="btn btn-secondary" onclick="closePanel('modal-history')">閉じる</button>
+      <div class="panel-buttons">
+        <button class="btn btn-outline" id="history-edit-btn" onclick="toggleHistoryEdit()">編集</button>
+        <button class="btn btn-secondary" onclick="closePanel('modal-history')">閉じる</button>
+      </div>
     </div>
     <div class="history-tabs">
       <button class="history-tab" id="history-tab-orders" onclick="showHistoryTab('orders')">お客さんごと</button>
@@ -789,6 +799,7 @@ const state = {
   pending: 0,        // テンキーで入力中の金額
   cashIsFull: false, // 「全額」ボタンで入った金額かどうか
   showStock: false,
+  historyEditing: false, // 履歴で「編集」を押している間だけtrue
   historyTab: 'orders', // 履歴で最後に見ていたタブ ('orders'=お客さんごと / 'products'=商品ごと)
 };
 
@@ -1335,22 +1346,52 @@ function removeTasting(id) {
 function openHistory() {
   const m = getCurrentMarche();
   if (!m) return;
-  const stats = calcMarcheStats(m);
-  document.getElementById('history-summary').textContent =
-    `売上 ¥${stats.totalSales.toLocaleString()} / ${stats.customers}人 / ${stats.itemsSold}個`;
+  state.historyEditing = false;
   showHistoryTab(state.historyTab);
   document.getElementById('modal-history').classList.add('show');
 }
 function showHistoryTab(tab) {
-  const m = getCurrentMarche();
-  if (!m) return;
+  if (!getCurrentMarche()) return;
+  if (tab !== 'orders') state.historyEditing = false;
   state.historyTab = tab;
+  renderHistory();
+  document.getElementById('history-list').scrollTop = 0;
+}
+function renderHistory() {
+  const m = getCurrentMarche();
+  const tab = state.historyTab;
+  const stats = calcMarcheStats(m);
+  document.getElementById('history-summary').textContent =
+    `売上 ¥${stats.totalSales.toLocaleString()} / ${stats.customers}人 / ${stats.itemsSold}個`;
+  // 編集できるのは「お客さんごと」だけ。記録がないときは出さない
+  if (stats.customers === 0) state.historyEditing = false;
+  const edit = document.getElementById('history-edit-btn');
+  edit.style.display = tab === 'orders' && stats.customers > 0 ? '' : 'none';
+  edit.textContent = state.historyEditing ? '編集を終わる' : '編集';
   document.getElementById('history-tab-orders').classList.toggle('active', tab === 'orders');
   document.getElementById('history-tab-products').classList.toggle('active', tab === 'products');
   const list = document.getElementById('history-list');
   const emptyText = 'まだ売れた記録がありません';
-  list.innerHTML = tab === 'products' ? renderSoldTable(m, emptyText) : renderOrderList(m, emptyText);
-  list.scrollTop = 0;
+  list.innerHTML = tab === 'products' ? renderSoldTable(m, emptyText) : renderOrderList(m, emptyText, state.historyEditing);
+}
+function toggleHistoryEdit() {
+  state.historyEditing = !state.historyEditing;
+  renderHistory();
+}
+// 会計を1件だけ消す。売上・人数・残りの数は記録から計算しているので、消せば元に戻る
+function askDeleteOrder(index) {
+  const m = getCurrentMarche();
+  const o = m && (m.orders || [])[index];
+  if (!o) return;
+  askConfirm(`${index + 1}人目の会計を削除しますか？`,
+    `<strong>¥${o.totalAmount.toLocaleString()}</strong>（${formatClock(o.createdAt)}）<br>${o.items.map(it => `${escapeHtml(it.name)}×${it.qty}`).join(' / ')}<br>売上から引かれ、残りの数は元に戻ります。消した会計は元に戻せません。`,
+    '削除する', () => {
+      m.orders = m.orders.filter(x => x !== o);
+      saveData();
+      renderRegister();
+      renderHistory();
+      showToast('削除しました');
+    });
 }
 // 売れた商品だけを、設定画面の並び順でまとめる
 // 途中で値段を変えた商品は、値段×数量=合計 が合うように値段ごとに行を分ける
@@ -1380,9 +1421,10 @@ function renderSoldTable(m, emptyText) {
   </table>`;
 }
 // 新しい順。番号は、そのマルシェで何人目のお客さんか
-function renderOrderList(m, emptyText) {
+function renderOrderList(m, emptyText, editing) {
   return (m.orders || []).map((o, i) => `
-    <div class="order-item">
+    <div class="order-item ${editing ? 'editing' : ''}">
+      ${editing ? `<button class="order-delete" onclick="askDeleteOrder(${i})">削除</button>` : ''}
       <div class="time"><span class="order-no">${i + 1}人目</span>${formatTime(o.createdAt)}</div>
       <div class="items-line">${o.items.map(it => `${escapeHtml(it.name)}×${it.qty}`).join(' / ')}</div>
       <div class="total-line">
