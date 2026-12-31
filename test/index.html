@@ -186,6 +186,7 @@ button:disabled { cursor: default; }
 .rank-row div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.5; }
 .rank-row div span { overflow-wrap: anywhere; }
 .rank-row b { font-weight: 600; white-space: nowrap; }
+.rank-row b small { font-size: 13px; font-weight: 500; color: var(--text-2); margin-right: 10px; }
 .rank-row .meter { margin-top: 3px; }
 .rank-row:nth-child(3n+2) .meter i { background: linear-gradient(90deg, #5BA7FA, #3B82F6); }
 .rank-row:nth-child(3n) .meter i { background: linear-gradient(90deg, #C084FC, #A855F7); } /* 赤やピンクは赤字に見えるので使わない */
@@ -455,6 +456,18 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .tasting-undo { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 12px; padding: 8px 16px; border-radius: var(--r-tile); background: var(--neutral); font-size: 15px; font-weight: 500; flex-shrink: 0; }
 .tasting-undo:active { background: var(--lav-press); }
 
+/* === 完売と残り === */
+.soldout-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 132px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.soldout-row:last-child { border-bottom: none; }
+.soldout-row .btn { min-height: 52px; padding: 0 10px; }
+.soldout-field { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text-2); }
+.soldout-field .setup-input { width: 124px; }
+#soldout-all { flex-shrink: 0; margin-top: 12px; }
+.soldout-none { font-size: 14px; color: var(--text-2); }
+.left-check { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; }
+.left-check input { width: 24px; height: 24px; flex-shrink: 0; }
+.link-line { display: flex; flex-wrap: wrap; gap: 6px; }
+
 /* === 書き出し === */
 #modal-export .modal { max-width: 560px; }
 #export-body p { font-size: 16px; line-height: 1.7; color: var(--text-2); margin-bottom: 10px; }
@@ -610,7 +623,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
         <div></div>
         <div class="col-label">商品名</div>
         <div class="col-label">価格（円）</div>
-        <div class="col-label">在庫（個）</div>
+        <div class="col-label">用意した数</div>
         <div></div>
       </div>
       <div id="product-editor-list"></div>
@@ -632,6 +645,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
     <nav class="pill-nav">
       <button class="nav-btn" onclick="openHistory()"><svg class="ic"><use href="#i-clock"/></svg>履歴</button>
       <button class="nav-btn" onclick="openTasting()"><svg class="ic"><use href="#i-fork"/></svg><span>試食 <span id="tasting-count">0</span></span></button>
+      <button class="nav-btn" onclick="openSoldOut()"><svg class="ic"><use href="#i-check"/></svg><span>完売 <span id="soldout-count">0</span></span></button>
       <button class="nav-btn" onclick="openExport()" id="save-btn"><svg class="ic"><use href="#i-save"/></svg><span>書き出し</span></button>
       <button class="nav-btn" id="stock-toggle-btn" onclick="toggleStock()"><svg class="ic"><use href="#i-info"/></svg><span>情報</span></button>
       <button class="nav-btn" onclick="goSetup()"><svg class="ic"><use href="#i-sliders"/></svg>設定</button>
@@ -774,6 +788,18 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 </div>
 
 <!-- 試食 -->
+<div class="modal-backdrop" id="modal-soldout" onclick="if(event.target===this)closeSoldOut()">
+  <div class="modal panel">
+    <div class="panel-head">
+      <h3>完売・残り</h3>
+      <button class="btn btn-secondary" onclick="closeSoldOut()">閉じる</button>
+    </div>
+    <div class="panel-summary" id="soldout-summary"></div>
+    <div class="panel-body" id="soldout-list"></div>
+    <div id="soldout-all"></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="modal-export">
   <div class="modal">
     <h3 id="export-title"></h3>
@@ -965,7 +991,6 @@ function startRegister() {
   }
   renderRegister();
   showScreen('screen-register');
-  if (getCurrentMarche().products.some(p => !p.stock)) showToast('在庫が未入力の商品は「完売」になります', true);
 }
 
 function renderHome() {
@@ -979,7 +1004,7 @@ function renderHome() {
   }
   const group = (label, list) => list.length > 0 ? `<div class="section-label">${label}</div>${list.map(renderMarcheCard).join('')}` : '';
   const by = status => marches.filter(m => marcheStatus(m) === status);
-  list.innerHTML = group('開催中', by('today')) + group('準備中', by('before').reverse()) + group('過去のマルシェ', by('after')); // 準備中は、日付の近い順
+  list.innerHTML = group('開催中', by('today')) + group('準備中', by('before').reverse()) + group('このiPadの過去のマルシェ', by('after')); // 準備中は、日付の近い順
 }
 function renderSpecs(stats) {
   return `<div class="trio">
@@ -1005,7 +1030,7 @@ function renderMarcheCard(m) {
   return `<div class="marche-card" onclick="openMarche('${m.id}')">
     <div class="mc-top"><div class="name">${escapeHtml(m.name || '(無題)')}</div>${statusTag(m)}</div>
     <div class="date">${formatDate(m.date)}</div>
-    <div class="link-line">${linkMark(m)}</div>
+    <div class="link-line">${linkMark(m)}${allSoldOutTag(m)}</div>
     ${renderSpecs(linkedStats(m))}
     <div class="card-actions" onclick="event.stopPropagation()">
       <button class="btn ${isActive ? 'btn-primary' : 'btn-outline'} card-open" onclick="openMarche('${m.id}')">${isActive ? 'レジを開く' : '売上を見る'}</button>
@@ -1068,19 +1093,20 @@ function renderDashboard(marches) {
   // 開催中のマルシェ(なければいちばん新しいもの)
   let hero = `<div class="hero"><div class="hero-glass"><div><div class="hero-name">はじめてのマルシェを作りましょう</div></div><button class="btn btn-primary" onclick="openNewMarcheModal()">新しいマルシェ</button></div></div>`;
   if (focus) {
-    const stock = (focus.m.products || []).reduce((n, p) => n + (p.stock || 0), 0);
-    const rate = stock > 0 ? focus.s.itemsSold / stock : 0;
     hero = `<div class="hero"><div class="hero-glass">
       <div>${statusTag(focus.m)}<div class="hero-name">${escapeHtml(focus.m.name || '(無題)')}</div><div class="hero-date">${formatDate(focus.m.date)}</div></div>
-      <div class="hero-meter"><div><span>売れた数</span><span>${focus.s.itemsSold} / ${stock}個</span></div>${meter(rate)}</div>
+      <div class="hero-meter">${soldSummary(focus.m, focus.s.itemsSold)}</div>
       <button class="btn btn-primary" onclick="openMarche('${focus.m.id}')">${marcheStatus(focus.m) !== 'after' ? 'レジを開く' : '売上を見る'}</button>
     </div></div>`;
   }
 
   // よく売れた商品: 全部のマルシェを合わせて、名前ごとに数える
   const sold = new Map();
-  hist.forEach(x => x.items.forEach(r => sold.set(officialName(r.name), (sold.get(officialName(r.name)) || 0) + r.qty)));
-  const top = [...sold.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  hist.forEach(x => x.items.forEach(r => {
+    const name = officialName(r.name), s = sold.get(name) || { amount: 0, qty: 0 };
+    sold.set(name, { amount: s.amount + r.price * r.qty, qty: s.qty + r.qty });
+  }));
+  const top = [...sold.entries()].sort((a, b) => b[1].amount - a[1].amount || b[1].qty - a[1].qty).slice(0, 8);
   const tile = (name, color, label, value) => `<div class="stat-tile"><span class="icon-tile ${color}">${icon(name)}</span><div><small>${label}</small><div class="val">${value}</div></div></div>`;
 
   return `
@@ -1095,8 +1121,8 @@ function renderDashboard(marches) {
     ${hero}
     <div class="card rank-card">
       <h2 class="card-title">よく売れた商品</h2>
-      ${top.length ? `<div class="rank-list">${top.map(([name, qty]) => `
-        <div class="rank-row"><div><span>${escapeHtml(name)}</span><b>${qty}個</b></div>${meter(qty / top[0][1])}</div>`).join('')}</div>` : '<div class="empty-note">売れた商品が、ここに多い順で並びます。</div>'}
+      ${top.length ? `<div class="rank-list">${top.map(([name, s]) => `
+        <div class="rank-row"><div><span>${escapeHtml(name)}</span><b><small>${s.qty.toLocaleString()}個</small>¥${s.amount.toLocaleString()}</b></div>${meter(top[0][1].amount > 0 ? s.amount / top[0][1].amount : 0)}</div>`).join('')}</div>` : '<div class="empty-note">売れた商品が、ここに売上の多い順で並びます。</div>'}
     </div>
     <div class="tiles">
       ${tile('person', 'c1', 'お客様', `${customers.toLocaleString()}人`)}
@@ -1136,21 +1162,27 @@ function showNewMarcheModal(source) {
   document.getElementById('new-marche-name').value = source ? source.name || '' : '';
   document.getElementById('new-marche-date').value = (source && source.date) || localDateStr(new Date());
   document.getElementById('new-marche-copy-note').innerHTML = source
-    ? `<strong>商品 ${copyProducts(source).length}品</strong>を、価格と在庫もそのまま入れます。<br>売上と試食の記録は入りません。` : '';
+    ? `<strong>商品 ${copyProducts(source).length}品</strong>を、価格もそのまま入れます。<br>売上・試食・完売の記録は入りません。${leftCheck(source)}` : '';
   document.getElementById('modal-new-marche').classList.add('show');
 }
 // 商品の設定だけを写す。番号(id)は新しく付け、元のマルシェの売上や試食とつながらないようにする
-function copyProducts(source) {
+function leftCheck(source) {
+  if (!(source.products || []).some(p => !p.soldOutAt && p.left > 0)) return '';
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return `<label class="left-check"><input type="checkbox" id="copy-left" ${source.date >= localDateStr(y) ? 'checked' : ''}>残った数を「用意した数」に入れる（2日目のとき）</label>`;
+}
+function copyProducts(source, withLeft) {
   return (source.products || [])
     .filter(p => p.name && p.name.trim())
-    .map(p => ({ id: uid(), name: RENAMED[p.name.trim()] || p.name, price: p.price, stock: p.stock }));
+    .map(p => ({ id: uid(), name: RENAMED[p.name.trim()] || p.name, price: p.price, stock: p.stock, ...(withLeft && !p.soldOutAt && p.left > 0 ? { made: p.left } : {}) }));
 }
 function closeNewMarcheModal() { document.getElementById('modal-new-marche').classList.remove('show'); }
 function createNewMarche() {
   const name = document.getElementById('new-marche-name').value.trim();
   const date = document.getElementById('new-marche-date').value;
   if (!name) { showToast('マルシェ名を入力してください', true); return; }
-  const products = copySource ? copyProducts(copySource) : [];
+  const left = document.getElementById('copy-left');
+  const products = copySource ? copyProducts(copySource, !!left && left.checked) : [];
   const m = { id: uid(), name, date, status: 'active', products, orders: [], createdAt: Date.now() };
   state.data.marches.push(m);
   state.currentMarcheId = m.id;
@@ -1182,7 +1214,7 @@ function renderSetupProducts() {
       <button class="icon-only drag-handle" aria-label="並べ替え" onpointerdown="startProductDrag(event)" onpointermove="moveProductDrag(event)" onpointerup="endProductDrag(event, true)" onpointercancel="endProductDrag(event, false)">${icon('grip')}</button>
       <input class="setup-input" value="${escapeHtml(p.name)}" placeholder="商品名" oninput="updateProductField(${i}, 'name', this.value)">
       <input class="setup-input" type="number" value="${p.price}" placeholder="500" oninput="updateProductField(${i}, 'price', this.value)" inputmode="numeric">
-      <input class="setup-input" type="number" value="${p.stock || ''}" placeholder="個数" oninput="updateProductField(${i}, 'stock', this.value)" inputmode="numeric">
+      <input class="setup-input" type="number" value="${p.made || ''}" placeholder="空でよい" oninput="updateProductField(${i}, 'made', this.value)" inputmode="numeric">
       <button class="icon-only delete-btn" aria-label="この商品を外す" onclick="removeProduct(${i})">${icon('close')}</button>
     </div>
   `).join('');
@@ -1212,7 +1244,7 @@ function ensureRegulars() {
 function templateItems() {
   return (state.data.template || []).filter(t => t.name && t.name.trim());
 }
-// 在庫は仮の数で入れておき、分かっているときだけ設定画面で直す(空だとレジで「完売」になってしまうため)
+// 前の版に戻したときに「完売」にならないように入れておくだけの数。今の版では使わない
 const DEFAULT_STOCK = 100;
 function productFromTemplate(t) {
   return { id: uid(), name: t.name.trim(), price: t.price, stock: DEFAULT_STOCK };
@@ -1301,7 +1333,7 @@ function removeTemplateItem(i) {
 function updateProductField(idx, field, value) {
   const m = state.data.marches.find(x => x.id === state.currentMarcheId);
   if (!m || !m.products[idx]) return;
-  if (field === 'price' || field === 'stock') {
+  if (field === 'price' || field === 'made') {
     m.products[idx][field] = parseInt(value, 10) || 0;
   } else {
     m.products[idx][field] = value;
@@ -1399,22 +1431,11 @@ function getCurrentMarche() {
   return state.data.marches.find(x => x.id === state.currentMarcheId);
 }
 
-function getRemaining(product) {
-  const m = getCurrentMarche();
-  if (!m) return 0;
-  const soldQty = (m.orders || []).reduce((s, o) => {
-    const found = o.items.find(it => it.productId === product.id);
-    return s + (found ? found.qty : 0);
-  }, 0);
-  const inCart = state.cart.find(c => c.productId === product.id);
-  return product.stock - soldQty - calcTasting(m, product.id).converted - (inCart ? inCart.qty : 0);
-}
-
 // ========================
 // 試食
 // m.tastings = [{ id, productId, name, source, createdAt }]
 //   source: 'sample' … お客さんに試食を1個出した(商品を切り分けた1個)
-//   source: 'stock'  … 販売用の商品1個を試食に回した(在庫が1個減る)
+//   source: 'stock'  … 販売用の商品1個を試食に回した(用意した数に含める)
 // 単位が違うので、足し合わせない
 // ========================
 function calcTasting(m, productId) {
@@ -1437,7 +1458,6 @@ function renderTasting() {
     `出した試食 ${all.served}個` + (all.converted > 0 ? ` / 販売用から回した商品 ${all.converted}個` : '');
   document.getElementById('tasting-list').innerHTML = (m.products || []).map(p => {
     const t = calcTasting(m, p.id);
-    const stockRem = getRemaining(p);
     return `<div class="tasting-row">
       <div>
         <div class="tasting-name">${escapeHtml(p.name)}</div>
@@ -1448,7 +1468,7 @@ function renderTasting() {
         <span class="qty-num">${t.served}</span>
         <button class="qty-btn plus" aria-label="1個ふやす" onclick="addTasting('${p.id}','sample')">${icon('plus')}</button>
       </div>
-      <button class="tasting-btn" onclick="addTasting('${p.id}','stock')" ${stockRem <= 0 ? 'disabled' : ''}>販売用から回す<small>残${Math.max(stockRem, 0)}</small></button>
+      <button class="tasting-btn" onclick="addTasting('${p.id}','stock')" ${p.soldOutAt ? 'disabled' : ''}>販売用から回す</button>
     </div>`;
   }).join('') || '<div class="cart-empty">商品が登録されていません</div>';
   const last = (m.tastings || []).filter(t => t.source === 'stock').pop();
@@ -1461,9 +1481,10 @@ function addTasting(productId, source) {
   if (!m) return;
   const p = m.products.find(x => x.id === productId);
   if (!p) return;
-  if (source === 'stock' && getRemaining(p) <= 0) return;
+  if (source === 'stock' && p.soldOutAt) return;
   if (!m.tastings) m.tastings = [];
   m.tastings.push({ id: uid(), productId, name: p.name, source, createdAt: Date.now() });
+  if (source === 'stock') takeFromLeft(m, productId, 1);
   saveData();
   renderTasting();
   renderRegister();
@@ -1526,7 +1547,7 @@ function askDeleteOrder(index) {
   const o = m && (m.orders || [])[index];
   if (!o) return;
   askConfirm(`${index + 1}人目の会計を削除しますか？`,
-    `<strong>¥${o.totalAmount.toLocaleString()}</strong>（${formatClock(o.createdAt)}）<br>${o.items.map(it => `${escapeHtml(it.name)}×${it.qty}`).join(' / ')}<br>売上から引かれ、残りの数は元に戻ります。消した会計は元に戻せません。`,
+    `<strong>¥${o.totalAmount.toLocaleString()}</strong>（${formatClock(o.createdAt)}）<br>${o.items.map(it => `${escapeHtml(it.name)}×${it.qty}`).join(' / ')}<br>売上と、売れた数から引かれます。消した会計は元に戻せません。`,
     '削除する', () => {
       m.orders = m.orders.filter(x => x !== o);
       saveData();
@@ -1577,7 +1598,7 @@ function renderOrderList(m, emptyText, editing) {
 }
 
 function getSoldOutOrder(product) {
-  return getRemaining(product) <= 0 ? 1 : 0;
+  return product.soldOutAt ? 1 : 0;
 }
 
 function renderRegister() {
@@ -1589,16 +1610,14 @@ function renderRegister() {
     grid.innerHTML = '<div class="empty-products">商品が登録されていません<br><button class="btn btn-primary" onclick="goSetup()">商品を追加する</button></div>';
   } else {
     grid.innerHTML = sorted.map(p => {
-      const rem = getRemaining(p);
-      const isOut = rem <= 0;
-      const isLow = rem > 0 && rem <= 3;
+      const isOut = !!p.soldOutAt, r = productResult(m, p);
       return `<button class="product-btn ${isOut ? 'sold-out' : ''}" onclick="addToCart('${p.id}')">
         <div class="pname">${escapeHtml(p.name)}</div>
         <div class="pfoot">
           <span class="pprice">¥${p.price.toLocaleString()}</span>
           ${isOut ? '<span class="sold-label">完売</span>' : ''}
         </div>
-        ${state.showStock && !isOut ? `<div class="pstock ${isLow ? 'low' : ''}">${meter(rem / p.stock)}残${rem}</div>` : ''}
+        ${state.showStock ? `<div class="pstock">${!isOut && r.made ? `${meter(r.out / r.made)}${r.out} / ${r.made}個` : `売れた ${r.sold}個`}</div>` : ''}
       </button>`;
     }).join('');
   }
@@ -1614,6 +1633,7 @@ function renderStatsBar() {
   document.getElementById('reg-customers').textContent = stats.customers;
   document.getElementById('reg-items').textContent = stats.itemsSold;
   document.getElementById('tasting-count').textContent = stats.tastings;
+  document.getElementById('soldout-count').textContent = (m.products || []).filter(p => p.soldOutAt).length;
   document.getElementById('reg-marche').textContent = m.name || '';
 }
 
@@ -1629,7 +1649,8 @@ function addToCart(productId) {
   const m = getCurrentMarche();
   if (!m) return;
   const p = m.products.find(x => x.id === productId);
-  if (!p || getRemaining(p) <= 0) return;
+  if (!p) return;
+  if (p.soldOutAt) { askReopen(p); return; }
   const existing = state.cart.find(c => c.productId === productId);
   if (existing) existing.qty += 1;
   else state.cart.push({ productId, qty: 1 });
@@ -1637,11 +1658,6 @@ function addToCart(productId) {
 }
 
 function changeCartQty(productId, delta) {
-  if (delta > 0) {
-    const m = getCurrentMarche();
-    const p = m.products.find(x => x.id === productId);
-    if (getRemaining(p) <= 0) return;
-  }
   const item = state.cart.find(c => c.productId === productId);
   if (!item) return;
   item.qty += delta;
@@ -1821,6 +1837,7 @@ function completeSale() {
     items,
     createdAt: Date.now()
   });
+  items.forEach(it => takeFromLeft(m, it.productId, it.qty));
   saveData();
   state.cart = []; resetCash();
   renderRegister();
@@ -1871,6 +1888,8 @@ function renderStats(marcheId) {
           <div class="pamount">¥${r.amount.toLocaleString()}</div>
         </div>
       `).join('')}</div>` : '<div class="empty-note">売上の記録はありません</div>'}
+
+      ${renderResultStats(m)}
 
       ${renderTastingStats(m)}
 
@@ -1972,7 +1991,7 @@ function askDeleteMarche(id) {
       showToast('削除しました');
     });
 }
-// 売れた履歴と試食の記録だけを消す。商品・単価・在庫の設定は残すので、残りの数は最初に戻る
+// 売れた履歴と試食の記録だけを消す。商品・単価の設定は残す
 function askResetMarche() {
   const m = getCurrentMarche();
   if (!m) return;
@@ -1981,10 +2000,12 @@ function askResetMarche() {
     return;
   }
   askConfirm(`「${m.name || '(無題)'}」の履歴をリセットしますか？`,
-    `${describeRecords(m)}<br>この記録がすべて消えます。元には戻せません。<br>商品・価格・在庫の設定は残ります。`,
+    `${describeRecords(m)}<br>この記録がすべて消えます。元には戻せません。<br>完売と残りの記録も消えます。商品と価格の設定は残ります。`,
     'リセットする', () => {
       m.orders = [];
       m.tastings = [];
+      delete m.allSoldOut;
+      m.products.forEach(p => { delete p.soldOutAt; delete p.left; });
       state.cart = []; resetCash();
       saveData();
       showToast('リセットしました');
@@ -2270,6 +2291,7 @@ function exportPayload(m) {
     items: calcSoldRows(m).map(item),
     orders: (m.orders || []).map((o, i) => ({ no: i + 1, at: o.createdAt, items: o.items.map(item), total: o.totalAmount, cash: o.cashReceived })),
     tastings: (m.tastings || []).map(t => ({ at: t.createdAt, name: officialName(t.name), source: t.source })),
+    results: resultRows(m),
   };
 }
 // quiet = 自動の更新。数字が変わったときだけ画面を描き直す
@@ -2403,7 +2425,7 @@ async function checkExport() {
   switch (ev.kind) {
     case 'empty': return drawExport('書き出し', head + '<p>まだ売れた記録がありません。</p>', [CLOSE]);
     case 'new': return drawExport('会計の表に書き出しますか？', head + '<p>「菓子製造の覚書」の一番下に、この内容を足します。</p>' + itemsTable(items), [['やめる', 'btn-secondary', "closePanel('modal-export')"], write('書き出す', 'btn-primary', 'append')]);
-    case 'done': return drawExport('書き出し済みです', head + (b.sig !== ev.appSig ? '<p>会計の表の数字を使っています。何も足しません。</p>' + twoSums('会計の表', b, 'アプリの記録', app) : '<p>会計の表に、同じ内容がもう入っています。何も足しません。</p>' + itemsTable(items)), [CLOSE]);
+    case 'done': sendResults(m); return drawExport('書き出し済みです', head + (b.sig !== ev.appSig ? '<p>会計の表の数字を使っています。何も足しません。</p>' + twoSums('会計の表', b, 'アプリの記録', app) : '<p>会計の表に、同じ内容がもう入っています。何も足しません。</p>' + itemsTable(items)), [CLOSE]);
     case 'relink': return writeExport('link');
     case 'changed': return drawExport('前に書き出した内容と変わっています', head + twoSums('会計の表（前の内容）', b, '今のアプリ', app) + '<p>入れ替えるのは、このマルシェの分だけです。ほかの行は変わりません。</p>', [['やめる', 'btn-secondary', "closePanel('modal-export')"], write('入れ替える', 'btn-primary', 'replace')]);
     case 'exists': {
@@ -2430,7 +2452,163 @@ async function writeExport(mode) {
   if (!res.ok) return checkExport(); // 押すまでの間に表が変わっていた
   await syncSheet();
   const text = { append: '会計の表の一番下に足しました。', replace: 'このマルシェの分を入れ替えました。', link: '表はそのままにしました。' }[mode];
-  drawExport(mode === 'link' ? '確認しました' : '書き出しました', `<p class="export-lead"><b>${escapeHtml(p.name)}</b></p><p>${text}</p><div class="two-sums one"><div><small>会計の表の売上</small><b>${yen(res.total)}</b><span>${res.qty}個</span></div></div>`, [CLOSE]);
+  const asks = !allSoldOutAt(exportMarche) && marcheResults(exportMarche).some(x => x.sure === null);
+  drawExport(mode === 'link' ? '確認しました' : '書き出しました', `<p class="export-lead"><b>${escapeHtml(p.name)}</b></p><p>${text}</p><div class="two-sums one"><div><small>会計の表の売上</small><b>${yen(res.total)}</b><span>${res.qty}個</span></div></div>${asks ? '<p>売れ残った商品があれば、残りの数も入れておけます。次に用意する数の目安になります。</p>' : ''}`,
+    asks ? [CLOSE, ['残りを入れる', 'btn-primary', `closePanel('modal-export');openSoldOut('${exportMarche.id}')`]] : [CLOSE]);
+}
+
+// ========================
+// 完売と残り
+// 数では会計を止めない。商品ごとに、次のどれかを記録する
+//   p.soldOutAt … 完売した時刻。用意した数は、売れた数＋試食に回した数で決まる
+//   p.left      … 終わったときに残っていた数。用意した数は、それに残りを足した数
+//   p.made      … 始める前に入れた、用意した数(分かるときだけ)
+//   m.allSoldOut … 「全商品完売」を押した印
+// p.stock は前の版の在庫数。前の版に戻せるように残してあるだけで、使わない
+// ========================
+function soldOf(m, productId) {
+  return (m.orders || []).reduce((s, o) => s + o.items.reduce((n, it) => n + (it.productId === productId ? it.qty : 0), 0), 0);
+}
+function lastSaleAt(m, productId) {
+  return Math.max(0, ...(m.orders || []).filter(o => !productId || o.items.some(it => it.productId === productId)).map(o => o.createdAt || 0));
+}
+function productResult(m, p) {
+  const sold = soldOf(m, p.id), tasting = calcTasting(m, p.id).converted, out = sold + tasting;
+  const counted = typeof p.left === 'number';
+  const sure = p.soldOutAt ? out : counted ? out + p.left : null; // 数えなくても決まる「用意した数」
+  return { p, sold, tasting, out, soldOutAt: p.soldOutAt || 0, left: p.soldOutAt ? 0 : counted ? p.left : null, sure, made: sure !== null ? sure : p.made > 0 ? Math.max(p.made, out) : null };
+}
+const marcheResults = m => (m.products || []).filter(p => p.name && p.name.trim()).map(p => productResult(m, p));
+// 全商品が完売した時刻。まだなら 0
+function allSoldOutAt(m) {
+  const r = marcheResults(m), times = r.map(x => x.soldOutAt).filter(Boolean);
+  return times.length && (m.allSoldOut || times.length === r.length) ? Math.max(...times) : 0;
+}
+// 開催中に売れたら、入れてある「残り」も減らす
+function takeFromLeft(m, productId, qty) {
+  const p = m.products.find(x => x.id === productId);
+  if (p && typeof p.left === 'number' && marcheStatus(m) === 'today') p.left = Math.max(0, p.left - qty);
+}
+function allSoldOutTag(m) {
+  const at = allSoldOutAt(m);
+  return at ? `<span class="tag done">全商品完売 ${formatClock(at)}</span>` : '';
+}
+// ホームの大きいカードに出す、売れ方
+function soldSummary(m, sold) {
+  const r = marcheResults(m), at = allSoldOutAt(m), outs = r.filter(x => x.soldOutAt).length;
+  const row = (a, b) => `<div><span>${a}</span><span>${b}</span></div>`;
+  if (at) return row(`全商品完売 ${formatClock(at)}`, `${sold}個`) + meter(1);
+  if (r.length && r.every(x => x.made !== null)) {
+    const out = r.reduce((n, x) => n + x.out, 0), made = r.reduce((n, x) => n + x.made, 0);
+    return row('売れた数', `${sold} / ${made}個`) + meter(made > 0 ? out / made : 0);
+  }
+  return row('売れた数', `${sold}個`) + row('完売', `${outs} / ${r.length}商品`) + meter(r.length ? outs / r.length : 0);
+}
+
+// ------------------------
+// 「完売・残り」の画面
+// ------------------------
+let soldMarche = null;
+let soldBefore = '';
+function openSoldOut(id) {
+  soldMarche = id ? state.data.marches.find(x => x.id === id) : getCurrentMarche();
+  if (!soldMarche) return;
+  soldBefore = JSON.stringify(resultRows(soldMarche));
+  renderSoldOut();
+  document.getElementById('modal-soldout').classList.add('show');
+}
+function closeSoldOut() {
+  closePanel('modal-soldout');
+  if (soldMarche && soldBefore !== JSON.stringify(resultRows(soldMarche))) sendResults(soldMarche);
+}
+function refreshSoldOut() {
+  saveData();
+  renderSoldOut();
+  if (document.getElementById('screen-register').classList.contains('active')) renderRegister();
+  else refreshLinkedViews();
+}
+function renderSoldOut() {
+  const m = soldMarche, r = marcheResults(m), at = allSoldOutAt(m);
+  document.getElementById('soldout-summary').textContent = at ? `全商品完売 ${formatClock(at)}` : `完売 ${r.filter(x => x.soldOutAt).length} / ${r.length}商品`;
+  document.getElementById('soldout-list').innerHTML = r.map(x => {
+    const id = x.p.id, count = `売れた ${x.sold}個${x.tasting > 0 ? `・試食に ${x.tasting}個` : ''}`;
+    return `<div class="soldout-row"><div><div class="tasting-name">${escapeHtml(x.p.name)}</div><div class="tasting-count">${count}</div></div>
+      ${x.soldOutAt ? `
+        <label class="soldout-field"><span>完売</span><input class="setup-input" type="time" value="${formatClock(x.soldOutAt)}" onchange="setSoldOutTime('${id}', this.value)"></label>
+        <button class="btn btn-secondary" onclick="undoSoldOut('${id}')">取り消す</button>` : `
+        <label class="soldout-field"><span>残り</span><input class="setup-input" type="number" min="0" inputmode="numeric" placeholder="空でよい" value="${x.left === null ? '' : x.left}" onchange="setLeft('${id}', this.value)"></label>
+        <button class="btn btn-tint" onclick="markSoldOut('${id}')" ${x.out === 0 ? 'disabled' : ''}>完売にする</button>`}
+    </div>`;
+  }).join('') || '<div class="cart-empty">商品が登録されていません</div>';
+  document.getElementById('soldout-all').innerHTML = at || !r.some(x => x.out > 0) ? '' : `<button class="btn btn-primary btn-block" onclick="askAllSoldOut()">全商品完売</button>`;
+}
+// 開催中は今の時刻。あとから入れるときは、その商品が最後に売れた時刻(画面で直せる)
+const soldOutTime = (m, productId) => (marcheStatus(m) !== 'today' && lastSaleAt(m, productId)) || Date.now();
+function markSoldOut(id) {
+  const p = soldMarche.products.find(x => x.id === id);
+  p.soldOutAt = soldOutTime(soldMarche, id); delete p.left;
+  refreshSoldOut();
+}
+function undoSoldOut(id) {
+  delete soldMarche.products.find(x => x.id === id).soldOutAt; delete soldMarche.allSoldOut;
+  refreshSoldOut();
+}
+function askAllSoldOut() {
+  const m = soldMarche, rest = marcheResults(m).filter(x => !x.soldOutAt), none = rest.filter(x => x.out === 0);
+  askConfirm('全商品を完売にしますか？', `まだ完売にしていない ${rest.length - none.length}商品に、${marcheStatus(m) === 'today' ? '今の時刻' : '最後に売れた時刻'}を入れます。${none.length ? `<br>1個も売れていない「${none.map(x => escapeHtml(x.p.name)).join('」「')}」は、そのままにします。` : ''}<br>あとから取り消せます。`, '全商品完売', () => {
+    rest.filter(x => x.out > 0).forEach(x => { x.p.soldOutAt = soldOutTime(m, x.p.id); delete x.p.left; });
+    m.allSoldOut = true;
+    refreshSoldOut();
+  });
+}
+function setSoldOutTime(id, value) {
+  const p = soldMarche.products.find(x => x.id === id);
+  if (value) p.soldOutAt = new Date(`${localDateStr(new Date(p.soldOutAt))}T${value}:00`).getTime();
+  refreshSoldOut();
+}
+function setLeft(id, value) {
+  const p = soldMarche.products.find(x => x.id === id), n = parseInt(value, 10);
+  if (isNaN(n) || n < 0) delete p.left;
+  else if (n === 0 && productResult(soldMarche, p).out > 0) { // 残り0は、最後に売れたときに完売したとみなす
+    p.soldOutAt = lastSaleAt(soldMarche, id) || Date.now(); delete p.left;
+    showToast('残り0なので、最後に売れた時刻で完売にしました');
+  } else p.left = n;
+  refreshSoldOut();
+}
+// 完売にした商品を押したとき。まだ残っていたら、1回の操作で戻して注文に入れる
+function askReopen(p) {
+  askConfirm(`「${p.name}」は完売にしています`, 'まだ残っていましたか？<br>完売を取り消して、注文に1個入れます。', '取り消して入れる', () => {
+    delete p.soldOutAt; delete getCurrentMarche().allSoldOut;
+    saveData();
+    addToCart(p.id);
+  });
+}
+// 売上の画面に出す、商品ごとの結果
+function renderResultStats(m) {
+  const r = marcheResults(m).filter(x => x.out > 0 || x.made !== null);
+  if (r.length === 0) return '';
+  const state = x => x.soldOutAt ? `<span class="tag done">完売 ${formatClock(x.soldOutAt)}</span>` : x.left !== null ? `<span class="tag">残り ${x.left}個</span>` : '<span class="soldout-none">残りは未入力</span>';
+  return `<div class="order-list-section">
+    <div class="sheet-bar"><div class="section-label" style="margin:0">完売・残り${allSoldOutAt(m) ? `（全商品完売 ${formatClock(allSoldOutAt(m))}）` : ''}</div><button class="btn btn-outline" onclick="openSoldOut('${m.id}')">入れる・直す</button></div>
+    <div class="product-rank-list" style="margin-top:8px">${r.map(x => `
+      <div class="product-rank-item"><div class="pname">${escapeHtml(x.p.name)}</div><div>${state(x)}</div>
+        <div class="pamount">${x.sure !== null ? `用意 ${x.sure}個` : `売れた ${x.sold}個`}</div></div>`).join('')}</div>
+  </div>`;
+}
+
+// ------------------------
+// 分析用の表「レジ売上」に送る
+// ------------------------
+function resultRows(m) {
+  return marcheResults(m).filter(x => x.out > 0 || x.sure !== null).map(x => ({ name: officialName(x.p.name), price: x.p.price, made: x.sure, sold: x.sold, tasting: x.tasting, left: x.left, soldOutAt: x.soldOutAt || null }));
+}
+// 書き出したあとに直した分は、会計の表には触らず、分析用の表だけを新しくする
+async function sendResults(m) {
+  if (!isLinked()) return;
+  try {
+    const p = exportPayload(m), ev = await linkApi('check', p);
+    if (ev.kind === 'done') await linkApi('write', { ...p, mode: 'note', token: ev.token });
+  } catch (e) {} // 送れなくても、次に「書き出し」を押したときに送り直す
 }
 
 ensureRegulars();
