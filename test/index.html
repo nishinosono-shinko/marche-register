@@ -825,18 +825,9 @@ function renderHome() {
     list.innerHTML = '<div class="card empty-note">まだマルシェがありません。<br>「新しいマルシェ」から始めてください。</div>';
     return;
   }
-  const active = marches.filter(m => m.status === 'active');
-  const others = marches.filter(m => m.status !== 'active');
-  let html = '';
-  if (active.length > 0) {
-    html += '<div class="section-label">開催中・準備中</div>';
-    html += active.map(renderMarcheCard).join('');
-  }
-  if (others.length > 0) {
-    html += '<div class="section-label">過去のマルシェ</div>';
-    html += others.map(renderMarcheCard).join('');
-  }
-  list.innerHTML = html;
+  const group = (label, list) => list.length > 0 ? `<div class="section-label">${label}</div>${list.map(renderMarcheCard).join('')}` : '';
+  const by = status => marches.filter(m => marcheStatus(m) === status);
+  list.innerHTML = group('開催中', by('today')) + group('準備中', by('before').reverse()) + group('過去のマルシェ', by('after')); // 準備中は、日付の近い順
 }
 function renderSpecs(stats) {
   return `<div class="trio">
@@ -846,9 +837,19 @@ function renderSpecs(stats) {
       ${stats.tastings > 0 ? `<span><b>${stats.tastings}</b>試食</span>` : ''}
     </div>`;
 }
-function statusTag(m) { return m.status === 'active' ? '<span class="tag ok">開催中</span>' : '<span class="tag">終了</span>'; }
+// マルシェの状態は開催日で決める: 今日=開催中 / 明日以降=準備中 / 昨日まで=終了
+// (2日あるマルシェは1日ごとに作る。「このマルシェを終了する」を押したものは、当日でも終了。日付が空のものは準備中)
+function marcheStatus(m) {
+  if (m.status === 'closed') return 'after';
+  const today = localDateStr(new Date());
+  if (!m.date || m.date > today) return 'before';
+  return m.date === today ? 'today' : 'after';
+}
+function statusTag(m) {
+  return { today: '<span class="tag ok">開催中</span>', before: '<span class="tag wait">準備中</span>', after: '<span class="tag">終了</span>' }[marcheStatus(m)];
+}
 function renderMarcheCard(m) {
-  const isActive = m.status === 'active';
+  const isActive = marcheStatus(m) !== 'after';
   return `<div class="marche-card" onclick="openMarche('${m.id}')">
     <div class="mc-top"><div class="name">${escapeHtml(m.name || '(無題)')}</div>${statusTag(m)}</div>
     <div class="date">${formatDate(m.date)}</div>
@@ -871,12 +872,14 @@ function renderDashboard(marches) {
   const all = marches.map(m => ({ m, s: calcMarcheStats(m) }));
   const sum = key => all.reduce((n, x) => n + x.s[key], 0);
   const sales = sum('totalSales'), customers = sum('customers');
-  const focus = all.find(x => x.m.status === 'active') || all[0];
+  // 大きく出すマルシェ: 今日のもの → なければ、次に近い準備中のもの → なければ、いちばん新しいもの
+  const focus = all.find(x => marcheStatus(x.m) === 'today') || all.filter(x => x.m.date && marcheStatus(x.m) === 'before').pop() || all[0];
 
   // 売上のグラフ: 新しい6回分を、古い順に左から。点を押すと、その回の金額を上に出す
-  const pts = all.slice(0, 6).reverse();
+  // 準備中のものはまだ売上がないので、グラフに入れない
+  const pts = all.filter(x => marcheStatus(x.m) !== 'before' || x.s.totalSales > 0).slice(0, 6).reverse();
   let at = pts.findIndex(x => x.m.id === homeBarId);
-  if (at < 0) at = Math.max(0, pts.indexOf(focus));
+  if (at < 0) at = pts.includes(focus) ? pts.indexOf(focus) : Math.max(0, pts.length - 1);
   const max = Math.max(1, ...pts.map(x => x.s.totalSales));
   const pos = pts.map((x, i) => [(i + 0.5) / pts.length * 100, 92 - x.s.totalSales / max * 78]);
   const line = pos.map(([x, y], i) => {
@@ -914,7 +917,7 @@ function renderDashboard(marches) {
     hero = `<div class="hero"><div class="hero-glass">
       <div>${statusTag(focus.m)}<div class="hero-name">${escapeHtml(focus.m.name || '(無題)')}</div><div class="hero-date">${formatDate(focus.m.date)}</div></div>
       <div class="hero-meter"><div><span>売れた数</span><span>${focus.s.itemsSold} / ${stock}個</span></div>${meter(rate)}</div>
-      <button class="btn btn-primary" onclick="openMarche('${focus.m.id}')">${focus.m.status === 'active' ? 'レジを開く' : '売上を見る'}</button>
+      <button class="btn btn-primary" onclick="openMarche('${focus.m.id}')">${marcheStatus(focus.m) !== 'after' ? 'レジを開く' : '売上を見る'}</button>
     </div></div>`;
   }
 
@@ -948,18 +951,20 @@ function renderDashboard(marches) {
 }
 
 function openMarche(id) {
-  state.currentMarcheId = id;
   const m = state.data.marches.find(x => x.id === id);
-  if (m.status === 'closed') {
-    renderStats(id);
-    showScreen('screen-stats');
+  if (marcheStatus(m) !== 'after') { openRegister(id); return; }
+  state.currentMarcheId = id;
+  renderStats(id);
+  showScreen('screen-stats');
+}
+function openRegister(id) {
+  state.currentMarcheId = id;
+  const m = getCurrentMarche();
+  if (!m.products || m.products.length === 0) {
+    goSetup();
   } else {
-    if (!m.products || m.products.length === 0) {
-      goSetup();
-    } else {
-      renderRegister();
-      showScreen('screen-register');
-    }
+    renderRegister();
+    showScreen('screen-register');
   }
 }
 
@@ -1682,7 +1687,8 @@ function renderStats(marcheId) {
         <div class="order-list">${renderOrderList(m, '取引の記録はありません')}</div>
       </div>
 
-      ${m.status === 'active' ? `<div class="stats-close"><button class="btn btn-plain btn-block" onclick="closeMarche('${m.id}')">このマルシェを終了する</button></div>` : ''}
+      ${marcheStatus(m) === 'today' ? `<div class="stats-close"><button class="btn btn-plain btn-block" onclick="closeMarche('${m.id}')">このマルシェを終了する</button></div>` : ''}
+      ${marcheStatus(m) === 'after' ? `<div class="stats-close"><button class="btn btn-plain btn-block" onclick="openRegister('${m.id}')">レジの画面を開く（履歴の確認・売り忘れの追加）</button></div>` : ''}
 
       <div class="section-label">データ書き出し</div>
       <div class="group">
@@ -2008,6 +2014,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 ensureRegulars();
 renderHome();
+
+// 開いたまま日付が変わっても、次に見たときに「開催中」などが正しくなるようにする
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && document.getElementById('screen-home').classList.contains('active')) renderHome();
+});
 
 // 見本のマルシェは、初めて開いたときだけ入れる(一覧を全部消しても復活させない)
 if (localStorage.getItem(STORAGE_KEY) === null) {
