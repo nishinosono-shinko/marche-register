@@ -132,6 +132,7 @@ button:disabled { cursor: default; }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; background: #ECEDF3; color: #474B63; }
 .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7B7F97; }
 .tag.ok { background: var(--ok-bg); color: var(--ok); }     .tag.ok::before { background: var(--ok-dot); }
+.tag.done { background: #E2EDFF; color: #1D4ED8; } .tag.done::before { background: #3B82F6; }
 .tag.wait { background: var(--wait-bg); color: var(--wait); } .tag.wait::before { background: var(--wait-dot); }
 .tag.ng { background: var(--ng-bg); color: var(--ng); }     .tag.ng::before { background: var(--ng-dot); }
 
@@ -454,6 +455,24 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .tasting-undo { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 12px; padding: 8px 16px; border-radius: var(--r-tile); background: var(--neutral); font-size: 15px; font-weight: 500; flex-shrink: 0; }
 .tasting-undo:active { background: var(--lav-press); }
 
+/* === 書き出し === */
+#modal-export .modal { max-width: 560px; }
+#export-body p { font-size: 16px; line-height: 1.7; color: var(--text-2); margin-bottom: 10px; }
+#export-body .export-lead { color: var(--text); font-size: 17px; }
+#export-body .sold-table { font-size: 17px; } #export-body .sold-table th, #export-body .sold-table td { padding: 9px 10px; }
+#export-buttons { display: flex; gap: 12px; margin-top: 20px; }
+#export-buttons .btn { flex: 1; min-height: 54px; padding: 0 14px; }
+.two-sums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 14px; }
+.two-sums.one { grid-template-columns: 1fr; }
+.two-sums div { background: var(--lav); border-radius: 18px; padding: 14px 18px; }
+.two-sums small, .two-sums span { display: block; font-size: 14px; color: var(--text-2); }
+.two-sums b { display: block; font-size: 28px; line-height: 1.3; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.marche-card .link-line { margin-top: 6px; }
+.sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px auto 0; width: 100%; font-size: 15px; color: var(--text-2); }
+.sheet-bar .btn { min-height: 46px; }
+.day-items { margin-top: 10px; font-size: 14px; line-height: 1.7; color: var(--text-2); }
+.day-items div { display: flex; justify-content: space-between; gap: 10px; }
+
 /* === お客様画面: 合計金額だけを画面の真ん中に大きく出す === */
 #screen-customer { align-items: center; justify-content: center; font-weight: 700; background: linear-gradient(#F5F0EC, rgba(255,255,255,0) 90px), radial-gradient(60% 70% at 85% 100%, rgba(236,72,153,0.16), transparent 70%), radial-gradient(60% 70% at 10% 0%, rgba(99,102,241,0.18), transparent 70%), #fff; }
 #screen-customer .back-btn { position: absolute; top: 14px; left: 16px; }
@@ -613,7 +632,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
     <nav class="pill-nav">
       <button class="nav-btn" onclick="openHistory()"><svg class="ic"><use href="#i-clock"/></svg>履歴</button>
       <button class="nav-btn" onclick="openTasting()"><svg class="ic"><use href="#i-fork"/></svg><span>試食 <span id="tasting-count">0</span></span></button>
-      <button class="nav-btn" onclick="quickSave()" id="save-btn"><svg class="ic"><use href="#i-save"/></svg><span>保存</span></button>
+      <button class="nav-btn" onclick="openExport()" id="save-btn"><svg class="ic"><use href="#i-save"/></svg><span>書き出し</span></button>
       <button class="nav-btn" id="stock-toggle-btn" onclick="toggleStock()"><svg class="ic"><use href="#i-info"/></svg><span>情報</span></button>
       <button class="nav-btn" onclick="goSetup()"><svg class="ic"><use href="#i-sliders"/></svg>設定</button>
     </nav>
@@ -755,6 +774,29 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 </div>
 
 <!-- 試食 -->
+<div class="modal-backdrop" id="modal-export">
+  <div class="modal">
+    <h3 id="export-title"></h3>
+    <div id="export-body"></div>
+    <div id="export-buttons"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-link" onclick="if(event.target===this)closePanel('modal-link')">
+  <div class="modal">
+    <h3>会計の表につなぐ</h3>
+    <div class="field">
+      <label for="link-code">受付のURLと合言葉（続けて貼り付ける）</label>
+      <input class="setup-input" id="link-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに2つとも貼り付ける" oninput="showLinkCode()">
+    </div>
+    <p id="link-msg" style="min-height:1.6em;margin-top:10px;color:var(--text-2)"></p>
+    <div class="modal-actions" style="display:flex;gap:12px;margin-top:12px">
+      <button class="btn btn-secondary" style="flex:1" onclick="closePanel('modal-link')">やめる</button>
+      <button class="btn btn-primary" style="flex:1" id="link-save" onclick="saveLink()">つなぐ</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="modal-tasting" onclick="if(event.target===this)closePanel('modal-tasting')">
   <div class="modal panel">
     <div class="panel-head">
@@ -768,16 +810,109 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 </div>
 
 <script>
+/* =================================================================
+   会計の表（菓子製造の覚書）との合わせ方を決める部品
+   -----------------------------------------------------------------
+   ・表の行の形: A=日付 B=販売 C=値段 D=数量 E=計 F=商品名 / 次の行のG=その日の合計
+   ・ここでは表に触らず、「どうするか」と「どの行を入れるか」だけを決める
+   ・試作の画面でも、Google側の仕組み(Apps Script)でも、同じものを使う
+   ================================================================= */
+const LinkCore = (() => {
+  const num = v => Number(String(v === null || v === undefined ? '' : v).replace(/[^\d.-]/g, '')) || 0;
+  const filled = v => v !== '' && v !== null && v !== undefined;
+
+  // 同じ商品・同じ値段は1行にまとめる
+  function normalize(items) {
+    const map = new Map();
+    items.forEach(it => {
+      const name = String(it.name || '').trim(), price = num(it.price), key = JSON.stringify([name, price]);
+      if (!map.has(key)) map.set(key, { name, price, qty: 0 });
+      map.get(key).qty += num(it.qty);
+    });
+    return [...map.values()].filter(it => it.qty > 0);
+  }
+  // 中身が同じかを比べるための印（並び順は関係なし）
+  const sig = items => JSON.stringify(normalize(items).map(it => [it.name, it.price, it.qty]).sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+  const total = items => items.reduce((s, it) => s + it.price * it.qty, 0);
+  const count = items => items.reduce((s, it) => s + it.qty, 0);
+
+  // 表の行を、1日分ずつのかたまりに分ける。rows = [[A..G], ...]  A は 'YYYY-MM-DD' か空
+  function parseBlocks(rows) {
+    const out = [];
+    let cur = null;
+    rows.forEach((r, i) => {
+      if (filled(r[0])) { cur = { date: String(r[0]), kind: String(filled(r[1]) ? r[1] : '').trim(), start: i, end: i, items: [] }; out.push(cur); }
+      if (!cur) return;
+      if (filled(r[5]) && (filled(r[2]) || filled(r[3]))) {
+        cur.items.push({ name: String(r[5]).trim(), price: num(r[2]), qty: num(r[3]) });
+        cur.end = i;
+      } else if (filled(r[6])) { cur.end = i; cur = null; }
+    });
+    const isSales = b => /^\d{4}-\d{2}-\d{2}$/.test(b.date) && (b.kind === '' || b.kind === '販売'); // 仕入れなど、販売でない行は数えない
+    return out.filter(b => b.items.length > 0 && isSales(b)).map(b => ({ ...b, total: total(b.items), qty: count(b.items), sig: sig(b.items) }));
+  }
+
+  // 書き出したらどうなるかを調べる。ledger = 前に書き出した控え [{key, name, date, tableSig, appSig}]
+  function evaluate(blocks, ledger, p) {
+    const items = normalize(p.items), appSig = sig(items);
+    const base = { total: total(items), qty: count(items), appSig };
+    if (items.length === 0) return { kind: 'empty', ...base };
+    const mine = ledger.find(l => l.key === p.key);
+    const taken = b => ledger.some(l => l.key !== p.key && l.date === b.date && l.tableSig === b.sig);
+    const date = mine ? mine.date : p.date;
+    const cand = blocks.filter(b => b.date === date && !taken(b));
+    const done = kind => ({ kind, ...base, blocks: cand });
+    if (!mine) return cand.length ? done('exists') : done('new');
+    const exact = cand.find(b => b.sig === mine.tableSig);
+    if (exact) return { ...done(mine.appSig === appSig && mine.date === p.date ? 'done' : 'changed'), blocks: [exact] };
+    if (cand.length === 0) return done('missing');
+    const equal = cand.find(b => b.sig === appSig);
+    if (equal) return { ...done('relink'), blocks: [equal] };
+    return done('edited');
+  }
+  // 確認した時点から表が変わっていないかを見る印
+  const token = ev => JSON.stringify([ev.kind, ev.appSig, (ev.blocks || []).map(b => [b.start, b.sig])]);
+
+  // 足す行を作る。最初の行だけ日付と「販売」、最後に合計の行
+  function rowsFor(p) {
+    const items = normalize(p.items);
+    return items.map((it, i) => [i === 0 ? p.date : '', i === 0 ? '販売' : '', it.price, it.qty, it.price * it.qty, it.name, ''])
+      .concat([['', '', '', '', '', '', total(items)]]);
+  }
+
+  // アプリに見せる、日ごとの売上。どのマルシェの分かが分かるものには key と name を付ける
+  function daysFor(blocks, ledger) {
+    const left = ledger.slice();
+    const take = f => { const i = left.findIndex(f); return i < 0 ? null : left.splice(i, 1)[0]; };
+    const owner = new Map();
+    blocks.forEach(b => { const l = take(x => x.date === b.date && x.tableSig === b.sig); if (l) owner.set(b, l); });
+    blocks.forEach(b => { if (!owner.has(b)) { const l = take(x => x.date === b.date); if (l) owner.set(b, l); } }); // 手で直された分
+    return blocks.map(b => {
+      const l = owner.get(b);
+      return { date: b.date, total: b.total, qty: b.qty, items: b.items, key: l ? l.key : null, name: l ? l.name : null, appSig: l ? l.appSig : null };
+    });
+  }
+  return { normalize, sig, total, count, parseBlocks, evaluate, token, rowsFor, daysFor };
+})();
+</script>
+<script>
 const STORAGE_KEY = 'marche-pos-TEST'; // 名前は変えないこと: 変えると登録済みの商品や売上が見えなくなる
 const icon = name => `<svg class="ic"><use href="#i-${name}"/></svg>`;
 
 // いつも出す定番の商品。基本メニューに必ず入る(消せないが、名前と単価はアプリ上で変えられる)
 const REGULARS = [
   { id: 'regular-1', name: '酒粕チーズケーキミニ', price: 350 },
-  { id: 'regular-2', name: '酒粕チーズケーキチョコ', price: 400 },
+  { id: 'regular-2', name: '酒粕チョコチーズケーキ', price: 400 },
   { id: 'regular-3', name: '酒粕バスクチーズケーキ', price: 590 },
-  { id: 'regular-4', name: '酒粕クラッカー', price: 300 },
+  { id: 'regular-4', name: '酒粕チーズクラッカー', price: 300 },
 ];
+// 2026-12-31 に、値札と同じ正式な名前へ変えたもの(前の名前: 正式な名前)
+// 基本メニューと、新しく作る(複製する)マルシェだけに使う。登録済みのマルシェと売上の名前は変えない
+const RENAMED = { '酒粕チーズケーキチョコ': '酒粕チョコチーズケーキ', '酒粕クラッカー': '酒粕チーズクラッカー' };
+function officialName(name) {
+  const n = (name || '').trim();
+  return RENAMED[n] || n;
+}
 
 function loadData() {
   try {
@@ -806,6 +941,7 @@ const state = {
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  if (id === 'screen-home' || id === 'screen-stats') syncSheet(); // 画面を開くたびに、表の新しい数字を読む
 }
 function goHome() {
   state.currentMarcheId = null;
@@ -869,7 +1005,8 @@ function renderMarcheCard(m) {
   return `<div class="marche-card" onclick="openMarche('${m.id}')">
     <div class="mc-top"><div class="name">${escapeHtml(m.name || '(無題)')}</div>${statusTag(m)}</div>
     <div class="date">${formatDate(m.date)}</div>
-    ${renderSpecs(calcMarcheStats(m))}
+    <div class="link-line">${linkMark(m)}</div>
+    ${renderSpecs(linkedStats(m))}
     <div class="card-actions" onclick="event.stopPropagation()">
       <button class="btn ${isActive ? 'btn-primary' : 'btn-outline'} card-open" onclick="openMarche('${m.id}')">${isActive ? 'レジを開く' : '売上を見る'}</button>
       <button class="btn card-copy" onclick="openCopyMarcheModal('${m.id}')">複製</button>
@@ -885,17 +1022,20 @@ let homeBarId = null; // 売上のグラフで選んでいるマルシェ
 function pickHomeBar(id) { homeBarId = id; renderHome(); }
 function meter(ratio) { return `<span class="meter"><i style="width:${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%"></i></span>`; }
 function renderDashboard(marches) {
-  const all = marches.map(m => ({ m, s: calcMarcheStats(m) }));
+  const all = marches.map(m => ({ m, s: linkedStats(m) }));
   const sum = key => all.reduce((n, x) => n + x.s[key], 0);
-  const sales = sum('totalSales'), customers = sum('customers');
+  const customers = sum('customers');
+  const hist = salesHistory(); // 表にあるものは、表の数字を使う
+  const sales = hist.reduce((n, x) => n + x.s.totalSales, 0);
   // 大きく出すマルシェ: 今日のもの → なければ、次に近い準備中のもの → なければ、いちばん新しいもの
   const focus = all.find(x => marcheStatus(x.m) === 'today') || all.filter(x => x.m.date && marcheStatus(x.m) === 'before').pop() || all[0];
 
   // 売上のグラフ: 新しい6回分を、古い順に左から。点を押すと、その回の金額を上に出す
   // 準備中のものはまだ売上がないので、グラフに入れない
-  const pts = all.filter(x => marcheStatus(x.m) !== 'before' || x.s.totalSales > 0).slice(0, 6).reverse();
+  const pts = hist.slice(0, 6).reverse();
   let at = pts.findIndex(x => x.m.id === homeBarId);
-  if (at < 0) at = pts.includes(focus) ? pts.indexOf(focus) : Math.max(0, pts.length - 1);
+  if (at < 0 && focus) at = pts.findIndex(x => x.m.id === focus.m.id);
+  if (at < 0) at = Math.max(0, pts.length - 1);
   const max = Math.max(1, ...pts.map(x => x.s.totalSales));
   const pos = pts.map((x, i) => [(i + 0.5) / pts.length * 100, 92 - x.s.totalSales / max * 78]);
   const line = pos.map(([x, y], i) => {
@@ -904,7 +1044,7 @@ function renderDashboard(marches) {
     return `C${mid} ${py} ${mid} ${y} ${x} ${y}`;
   }).join('');
   const picked = pts[at];
-  const before = picked && all[all.indexOf(picked) + 1]; // 1つ前の回
+  const before = picked && hist[hist.indexOf(picked) + 1]; // 1つ前の回
   let trend = '';
   if (before && before.s.totalSales > 0) {
     const diff = Math.round((picked.s.totalSales / before.s.totalSales - 1) * 100);
@@ -939,7 +1079,7 @@ function renderDashboard(marches) {
 
   // よく売れた商品: 全部のマルシェを合わせて、名前ごとに数える
   const sold = new Map();
-  marches.forEach(m => calcSoldRows(m).forEach(r => sold.set(r.name, (sold.get(r.name) || 0) + r.qty)));
+  hist.forEach(x => x.items.forEach(r => sold.set(officialName(r.name), (sold.get(officialName(r.name)) || 0) + r.qty)));
   const top = [...sold.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const tile = (name, color, label, value) => `<div class="stat-tile"><span class="icon-tile ${color}">${icon(name)}</span><div><small>${label}</small><div class="val">${value}</div></div></div>`;
 
@@ -960,8 +1100,8 @@ function renderDashboard(marches) {
     </div>
     <div class="tiles">
       ${tile('person', 'c1', 'お客様', `${customers.toLocaleString()}人`)}
-      ${tile('bag', 'c2', '販売', `${sum('itemsSold').toLocaleString()}個`)}
-      ${tile('yen', 'c3', '1人あたり', `¥${(customers > 0 ? Math.round(sales / customers) : 0).toLocaleString()}`)}
+      ${tile('bag', 'c2', '販売', `${hist.reduce((n, x) => n + x.s.itemsSold, 0).toLocaleString()}個`)}
+      ${tile('yen', 'c3', '1人あたり', `¥${(customers > 0 ? Math.round(sum('totalSales') / customers) : 0).toLocaleString()}`)}
       ${tile('fork', 'c4', '試食', `${sum('tastings').toLocaleString()}個`)}
     </div>`;
 }
@@ -1003,7 +1143,7 @@ function showNewMarcheModal(source) {
 function copyProducts(source) {
   return (source.products || [])
     .filter(p => p.name && p.name.trim())
-    .map(p => ({ id: uid(), name: p.name, price: p.price, stock: p.stock }));
+    .map(p => ({ id: uid(), name: RENAMED[p.name.trim()] || p.name, price: p.price, stock: p.stock }));
 }
 function closeNewMarcheModal() { document.getElementById('modal-new-marche').classList.remove('show'); }
 function createNewMarche() {
@@ -1057,10 +1197,11 @@ function isRegular(t) { return REGULARS.some(x => x.id === t.id); }
 // 定番が足りなければ補う。同じ名前の商品を登録済みなら、その単価を残して定番として扱う
 function ensureRegulars() {
   const list = state.data.template || [];
+  list.forEach(t => { if (isRegular(t) && officialName(t.name) !== (t.name || '').trim()) t.name = officialName(t.name); });
   REGULARS.forEach(x => {
     if (list.some(t => t.id === x.id)) return;
-    const same = list.find(t => (t.name || '').trim() === x.name);
-    if (same) same.id = x.id;
+    const same = list.find(t => officialName(t.name) === x.name);
+    if (same) { same.id = x.id; same.name = x.name; }
   });
   const missing = REGULARS.some(x => !list.some(t => t.id === x.id));
   // 補うときだけ定番を先頭に順番どおり並べる。そろっていれば「↑」で変えた並びのまま
@@ -1078,9 +1219,9 @@ function productFromTemplate(t) {
 }
 // 設定画面: 基本メニューを1つずつ選ぶ。追加済みの商品は押せない(外すときは一覧の✕)
 function renderPickList(m) {
-  const names = (m.products || []).map(p => (p.name || '').trim());
+  const names = (m.products || []).map(p => officialName(p.name)); // 前の名前で入っている商品も、追加済みとみなす
   document.getElementById('setup-pick-list').innerHTML = templateItems().map(t => {
-    const added = names.includes(t.name.trim());
+    const added = names.includes(officialName(t.name));
     return `<button class="pick-btn" onclick="addFromTemplate('${t.id}')" ${added ? 'disabled' : ''}>${icon(added ? 'check' : 'plus')}${escapeHtml(t.name)}<small>${t.price.toLocaleString()}円</small></button>`;
   }).join('');
 }
@@ -1111,14 +1252,14 @@ function renderTemplate() {
       ${isRegular(t) ? '<span class="regular-mark">定番</span>' : `<button class="icon-only delete-btn" aria-label="この商品を消す" onclick="removeTemplateItem(${i})">${icon('close')}</button>`}
     </div>`).join('');
   // マルシェで使った商品を1つずつ取り込む(新しいマルシェ3つ分。最初から入っている見本は除く)
-  const names = new Set(state.data.template.map(t => (t.name || '').trim()));
+  const names = new Set(state.data.template.map(t => officialName(t.name)));
   const picks = [];
   state.data.marches
     .filter(m => !(m.name || '').startsWith('サンプル') || (m.orders || []).length > 0)
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
     .slice(0, 3)
     .forEach(m => (m.products || []).forEach(p => {
-      const name = (p.name || '').trim();
+      const name = officialName(p.name);
       if (!name || names.has(name)) return;
       names.add(name);
       picks.push({ marcheId: m.id, productId: p.id, name, price: p.price });
@@ -1703,21 +1844,24 @@ function showAllStats() {
   showScreen('screen-stats');
 }
 function renderStats(marcheId) {
+  statsMarcheId = marcheId || null;
   const content = document.getElementById('stats-content');
   const title = document.getElementById('stats-title');
   if (marcheId) {
     const m = state.data.marches.find(x => x.id === marcheId);
     if (!m) return;
     title.textContent = m.name;
-    const stats = calcMarcheStats(m);
-    const ranking = calcProductRanking(m);
+    const app = calcMarcheStats(m), stats = linkedStats(m);
+    const linked = salesHistory().find(x => x.local === m && x.source === 'sheet');
+    const ranking = linked ? linked.items.map(it => ({ ...it, amount: it.price * it.qty })).sort((a, b) => b.qty - a.qty) : calcProductRanking(m);
     content.innerHTML = `
       <div class="stats-top">
-        <div class="stats-main"><small>${formatDate(m.date)}の売上</small><span class="big">¥${stats.totalSales.toLocaleString()}</span></div>
+        <div class="stats-main"><small>${formatDate(m.date)}の売上</small><span class="big">¥${stats.totalSales.toLocaleString()}</span>${stats.totalSales !== app.totalSales ? `<small>会計の表の数字（アプリの記録は ¥${app.totalSales.toLocaleString()}）</small>` : ''}</div>
         <div class="tint tint-green"><div class="tint-label">${icon('bag')}販売</div><div class="tint-num">${stats.itemsSold}個</div></div>
         <div class="tint tint-aqua"><div class="tint-label">${icon('person')}お客様</div><div class="tint-num">${stats.customers}人</div>
           <div class="tint-foot">客単価 ¥${stats.customers > 0 ? Math.round(stats.totalSales / stats.customers).toLocaleString() : 0}</div></div>
       </div>
+      <div class="sheet-bar"><span>${linkMark(m)}</span><button class="btn btn-primary" onclick="openExport('${m.id}')">会計の表に書き出す</button></div>
       <div class="section-label">商品ランキング</div>
       ${ranking.length > 0 ? `<div class="product-rank-list">${ranking.map((r, i) => `
         <div class="product-rank-item">
@@ -1753,24 +1897,24 @@ function renderStats(marcheId) {
   } else {
     title.textContent = 'すべての売上';
     const all = state.data.marches;
-    const totalSales = all.reduce((s,m) => s + calcMarcheStats(m).totalSales, 0);
     const totalCustomers = all.reduce((s,m) => s + calcMarcheStats(m).customers, 0);
-    const totalItems = all.reduce((s,m) => s + calcMarcheStats(m).itemsSold, 0);
+    const hist = salesHistory();
     content.innerHTML = `
       <div class="stats-top">
-        <div class="stats-main"><small>マルシェ${all.length}回の売上</small><span class="big">¥${totalSales.toLocaleString()}</span></div>
-        <div class="tint tint-green"><div class="tint-label">${icon('bag')}販売</div><div class="tint-num">${totalItems}個</div></div>
-        <div class="tint tint-aqua"><div class="tint-label">${icon('person')}お客様</div><div class="tint-num">${totalCustomers}人</div></div>
+        <div class="stats-main"><small>${hist.length}日分の売上</small><span class="big">¥${hist.reduce((n, x) => n + x.s.totalSales, 0).toLocaleString()}</span></div>
+        <div class="tint tint-green"><div class="tint-label">${icon('bag')}販売</div><div class="tint-num">${hist.reduce((n, x) => n + x.s.itemsSold, 0)}個</div></div>
+        <div class="tint tint-aqua"><div class="tint-label">${icon('person')}お客様</div><div class="tint-num">${totalCustomers}人</div><div class="tint-foot">アプリで会計した分</div></div>
       </div>
-      <div class="section-label">マルシェ別</div>
-      <div class="stats-list">${all.map(m => {
-        const s = calcMarcheStats(m);
-        return `<div class="marche-card" onclick="openMarcheStats('${m.id}')">
-          <div class="name">${escapeHtml(m.name)}</div>
-          <div class="date">${formatDate(m.date)}</div>
-          ${renderSpecs(s)}
-        </div>`;
-      }).join('') || '<div class="empty-note">記録はありません</div>'}</div>
+      <div class="sheet-bar"><span id="sheet-status">${sheetStatusLine()}</span>${isLinked() && sheetError !== 'word' ? `<button class="btn btn-outline" onclick="syncSheet()" ${sheetBusy ? 'disabled' : ''}>表を読み直す</button>` : '<button class="btn btn-primary" onclick="openLink()">会計の表につなぐ</button>'}</div>
+      <div class="section-label">日ごとの売上</div>
+      <div class="stats-list">${hist.map(x => `
+        <div class="marche-card" ${x.local ? `onclick="openMarcheStats('${x.local.id}')"` : ''}>
+          <div class="name">${escapeHtml(x.m.name)}</div>
+          <div class="date">${formatDate(x.m.date)}</div>
+          <div class="link-line">${x.source === 'sheet' ? (x.stale ? '<span class="tag wait">書き出し直しが必要</span>' : `<span class="tag done">${x.local ? '書き出し済み' : '会計の表'}</span>`) : isLinked() ? '<span class="tag wait">まだ書き出していません</span>' : ''}</div>
+          <div class="trio"><span><b>¥${x.s.totalSales.toLocaleString()}</b>売上</span><span><b>${x.s.itemsSold}</b>販売</span></div>
+          <div class="day-items">${x.items.map(r => `<div><span>${escapeHtml(r.name)}</span><span>${r.qty}個</span></div>`).join('')}</div>
+        </div>`).join('') || '<div class="empty-note">記録はありません</div>'}</div>
 
       <div class="section-label">バックアップ</div>
       <div class="group">
@@ -2060,8 +2204,238 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+// ========================
+// 会計の表とのリンク
+// 書き出したあとの売上は、会計の表(菓子製造の覚書)を正しいものとし、表を読んで出す
+// ========================
+const SHEET_KEY = STORAGE_KEY + '-sheet'; // 最後に読んだ表の控え(圏外のときに見せる)
+let sheetData = null;
+try { sheetData = JSON.parse(localStorage.getItem(SHEET_KEY)); } catch (e) {}
+let sheetBusy = false;
+let sheetOffline = false;
+let sheetError = ''; // 受付が返した困りごと(合言葉が違うなど)。空なら、ネットが切れているだけ
+let statsMarcheId = null;
+
+// Googleの受付とのやりとり。つなぐコード(受付のURL#合言葉)は、このiPadの中にだけ置く
+const LINK_KEY = STORAGE_KEY + '-link';
+let linkCode = '';
+try { linkCode = localStorage.getItem(LINK_KEY) || ''; } catch (e) {}
+const isLinked = () => linkCode !== '';
+async function linkApi(action, data, code) {
+  const [url, word] = (code || linkCode).split('#');
+  if (!url) { const e = new Error('unlinked'); e.code = 'unlinked'; throw e; }
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
+  let j;
+  try {
+    const res = await fetch(url, { method: 'POST', body: JSON.stringify({ word, action, data: data || {} }), signal: stop.signal });
+    j = await res.json();
+  } finally { clearTimeout(timer); }
+  if (!j.ok) { const e = new Error(j.error); e.code = j.error; throw e; }
+  return j.data;
+}
+// 受付のURLと合言葉(WORD)を、続けて貼ったものから取り出す。順番や、間の空白・改行は気にしない
+function readLinkCode(text) {
+  const t = text.replace(/[\s#]/g, ''), url = (t.match(/https:\/\/script\.google\.com\/(?:a\/)?macros\/(?:[^/]+\/)?s\/[\w-]+\/exec/) || [''])[0];
+  const word = (t.replace(url, '|').match(/(?:^|[^0-9a-f])([0-9a-f]{64})(?![0-9a-f])/) || ['', ''])[1];
+  return { url, word };
+}
+function showLinkCode() {
+  const c = readLinkCode(document.getElementById('link-code').value);
+  document.getElementById('link-msg').textContent = `受付のURL ${c.url ? '○ 入りました' : '… まだです'}　／　合言葉 ${c.word ? '○ 入りました' : '… まだです'}`;
+}
+function openLink() {
+  closePanel('modal-export');
+  document.getElementById('link-code').value = '';
+  showLinkCode();
+  document.getElementById('modal-link').classList.add('show');
+}
+async function saveLink() {
+  const c = readLinkCode(document.getElementById('link-code').value), code = c.url + '#' + c.word, msg = document.getElementById('link-msg'), btn = document.getElementById('link-save');
+  if (!c.url || !c.word) { msg.textContent = `${!c.url ? '受付のURL' : ''}${!c.url && !c.word ? 'と' : ''}${!c.word ? '合言葉' : ''}が見つかりません。もう一度貼り付けてください。`; return; }
+  btn.disabled = true; msg.textContent = '確かめています…';
+  try {
+    await linkApi('read', {}, code);
+    linkCode = code; localStorage.setItem(LINK_KEY, code);
+    document.getElementById('link-code').value = '';
+    closePanel('modal-link');
+    syncSheet();
+  } catch (e) { msg.textContent = linkProblem(e.code).text; }
+  btn.disabled = false;
+}
+
+function exportPayload(m) {
+  const item = it => ({ name: officialName(it.name), price: it.price, qty: it.qty });
+  return {
+    key: m.id, name: m.name || '(無題)', date: m.date,
+    items: calcSoldRows(m).map(item),
+    orders: (m.orders || []).map((o, i) => ({ no: i + 1, at: o.createdAt, items: o.items.map(item), total: o.totalAmount, cash: o.cashReceived })),
+    tastings: (m.tastings || []).map(t => ({ at: t.createdAt, name: officialName(t.name), source: t.source })),
+  };
+}
+// quiet = 自動の更新。数字が変わったときだけ画面を描き直す
+async function syncSheet(quiet) {
+  if (sheetBusy || !isLinked()) return;
+  const before = JSON.stringify([sheetData && sheetData.days, sheetOffline, sheetError]);
+  sheetBusy = true; if (!quiet) refreshLinkedViews();
+  try {
+    sheetData = await linkApi('read');
+    sheetOffline = false; sheetError = '';
+    localStorage.setItem(SHEET_KEY, JSON.stringify(sheetData));
+  } catch (e) { sheetOffline = true; sheetError = e.code || ''; }
+  sheetBusy = false;
+  if (!quiet || before !== JSON.stringify([sheetData && sheetData.days, sheetOffline, sheetError])) refreshLinkedViews();
+  const line = document.getElementById('sheet-status');
+  if (line) line.textContent = sheetStatusLine();
+}
+// 自動の更新: ホームか売上の画面を出している間は1分ごと。ほかのアプリから戻ったときと、ネットが戻ったときも
+function autoSync() {
+  const on = id => document.getElementById(id).classList.contains('active');
+  if (!document.hidden && (on('screen-home') || on('screen-stats'))) syncSheet(true);
+}
+setInterval(autoSync, 60000);
+document.addEventListener('visibilitychange', autoSync);
+window.addEventListener('online', autoSync);
+function refreshLinkedViews() {
+  const on = id => document.getElementById(id).classList.contains('active');
+  if (on('screen-home')) renderHome();
+  else if (on('screen-stats')) renderStats(statsMarcheId);
+}
+
+// 日ごとの売上。表にあるものは表の数字、まだ書き出していないものはアプリの記録(新しい順)
+function salesHistory() {
+  const days = (sheetData && sheetData.days) || [];
+  const marches = state.data.marches;
+  const used = new Set(days.filter(d => d.key).map(d => d.key));
+  const list = days.map((d, i) => {
+    let local = marches.find(m => m.id === d.key);
+    if (!local) { // 手で写してあった分: 日付・金額・個数が同じなら、同じマルシェとみなす
+      local = marches.find(m => !used.has(m.id) && m.date === d.date && calcMarcheStats(m).totalSales === d.total && calcMarcheStats(m).itemsSold === d.qty);
+      if (local) used.add(local.id);
+    }
+    const [, mo, da] = d.date.split('-');
+    return {
+      m: { id: local ? local.id : 'sheet-' + i, date: d.date, name: local ? local.name : d.name || `${+mo}/${+da}の販売` },
+      s: { totalSales: d.total, itemsSold: d.qty }, items: d.items, source: 'sheet', local,
+      stale: !!(local && d.key && LinkCore.sig(exportPayload(local).items) !== d.appSig),
+    };
+  });
+  const ids = new Set(list.filter(x => x.local).map(x => x.local.id));
+  marches.forEach(m => {
+    const s = calcMarcheStats(m);
+    if (ids.has(m.id) || (marcheStatus(m) === 'before' && s.totalSales === 0)) return;
+    list.push({ m, s, items: exportPayload(m).items, source: 'app', local: m, stale: false });
+  });
+  return list.sort((a, b) => (b.m.date || '').localeCompare(a.m.date || ''));
+}
+// 1つのマルシェの数字。書き出したあとは、売上と個数を会計の表の数字にする(人数と試食はアプリの記録)
+function linkedStats(m) {
+  const h = salesHistory().find(x => x.local === m && x.source === 'sheet');
+  return h ? { ...calcMarcheStats(m), ...h.s } : calcMarcheStats(m);
+}
+function linkMark(m) {
+  if (!isLinked() || calcMarcheStats(m).totalSales === 0) return '';
+  const h = salesHistory().find(x => x.local === m);
+  if (h && h.source === 'sheet') return h.stale ? '<span class="tag wait">書き出し直しが必要</span>' : '<span class="tag done">書き出し済み</span>';
+  return '<span class="tag wait">まだ書き出していません</span>';
+}
+function sheetStatusLine() {
+  if (sheetBusy) return '会計の表を読んでいます…';
+  if (!isLinked()) return 'このiPadは、まだ会計の表につないでいません';
+  if (sheetError) return linkProblem(sheetError).title;
+  if (!sheetData) return sheetOffline ? 'ネットにつながっていません' : 'まだ会計の表を読んでいません';
+  const at = new Date(sheetData.at);
+  const when = `${at.getMonth() + 1}月${at.getDate()}日 ${formatClock(sheetData.at)} の時点`;
+  return sheetOffline ? `ネットにつながっていないので、${when}の数字です` : `会計の表より（${when}）`;
+}
+
+// うまくいかなかったときの言葉
+function linkProblem(code) {
+  return {
+    unlinked: { title: '会計の表につないでいません', text: '最初に1回だけ、受付のURLと合言葉を入れてください。' },
+    word: { title: '合言葉が違います', text: '合言葉が違うか、新しくなっています。もう一度つなぎ直してください。' },
+    busy: { title: 'ほかのiPadが書き出しています', text: '少し待ってから、もう一度押してください。' },
+    memo: { title: '自動では入れ替えられません', text: '会計の表のこの日の行に、メモなどが書かれています。消してしまわないように止めました。会計の表を手で直してください。' },
+    sheet: { title: '会計の表が見つかりません', text: '「菓子製造の覚書」のシートの名前が変わっていないか、確認してください。' },
+    '': { title: 'ネットにつながっていません', text: 'ネットにつながる場所で、もう一度押してください。' },
+  }[code || ''] || { title: '会計の表を読めませんでした', text: '少し待ってから、もう一度押してください。' };
+}
+
+// ------------------------
+// 書き出しの画面
+// ------------------------
+let exportMarche = null;
+let exportToken = null;
+const yen = n => '¥' + n.toLocaleString();
+function openExport(id) {
+  exportMarche = id ? state.data.marches.find(x => x.id === id) : getCurrentMarche();
+  if (!exportMarche) return;
+  document.getElementById('modal-export').classList.add('show');
+  checkExport();
+}
+function drawExport(title, body, buttons) {
+  document.getElementById('export-title').textContent = title;
+  document.getElementById('export-body').innerHTML = body;
+  document.getElementById('export-buttons').innerHTML = buttons.map(([label, cls, action]) => `<button class="btn ${cls}" onclick="${action}">${label}</button>`).join('');
+}
+const CLOSE = ['閉じる', 'btn-secondary', "closePanel('modal-export')"];
+function itemsTable(items) {
+  return `<table class="sold-table"><thead><tr><th>値段</th><th>数量</th><th>合計</th><th class="sname">商品名</th></tr></thead>
+    <tbody>${items.map(r => `<tr><td>${r.price.toLocaleString()}</td><td>${r.qty}</td><td>${(r.price * r.qty).toLocaleString()}</td><td class="sname">${escapeHtml(r.name)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td></td><td>${LinkCore.count(items)}</td><td>${LinkCore.total(items).toLocaleString()}</td><td class="sname"></td></tr></tfoot></table>`;
+}
+function twoSums(aLabel, a, bLabel, b) {
+  return `<div class="two-sums"><div><small>${aLabel}</small><b>${yen(a.total)}</b><span>${a.qty}個</span></div><div><small>${bLabel}</small><b>${yen(b.total)}</b><span>${b.qty}個</span></div></div>`;
+}
+async function checkExport() {
+  const m = exportMarche, p = exportPayload(m), day = formatDate(m.date);
+  const head = `<p class="export-lead"><b>${escapeHtml(p.name)}</b>（${day}）</p>`;
+  if (!m.date) return drawExport('書き出し', head + '<p>開催日が入っていません。設定で日付を入れてから、もう一度押してください。</p>', [CLOSE]);
+  drawExport('書き出し', head + '<p>会計の表を確認しています…</p>', [CLOSE]);
+  let ev;
+  try { ev = await linkApi('check', p); }
+  catch (e) {
+    const x = linkProblem(e.code);
+    return drawExport(x.title, head + `<p>売上は、このiPadの中に残っています。${x.text}</p>`, [CLOSE, e.code === 'unlinked' || e.code === 'word' ? ['つなぐ', 'btn-primary', 'openLink()'] : ['もう一度試す', 'btn-primary', 'checkExport()']]);
+  }
+  exportToken = ev.token;
+  const items = LinkCore.normalize(p.items), app = { total: ev.total, qty: ev.qty }, b = ev.blocks && ev.blocks[0];
+  const write = (label, cls, mode) => [label, cls, `writeExport('${mode}')`];
+  switch (ev.kind) {
+    case 'empty': return drawExport('書き出し', head + '<p>まだ売れた記録がありません。</p>', [CLOSE]);
+    case 'new': return drawExport('会計の表に書き出しますか？', head + '<p>「菓子製造の覚書」の一番下に、この内容を足します。</p>' + itemsTable(items), [['やめる', 'btn-secondary', "closePanel('modal-export')"], write('書き出す', 'btn-primary', 'append')]);
+    case 'done': return drawExport('書き出し済みです', head + (b.sig !== ev.appSig ? '<p>会計の表の数字を使っています。何も足しません。</p>' + twoSums('会計の表', b, 'アプリの記録', app) : '<p>会計の表に、同じ内容がもう入っています。何も足しません。</p>' + itemsTable(items)), [CLOSE]);
+    case 'relink': return writeExport('link');
+    case 'changed': return drawExport('前に書き出した内容と変わっています', head + twoSums('会計の表（前の内容）', b, '今のアプリ', app) + '<p>入れ替えるのは、このマルシェの分だけです。ほかの行は変わりません。</p>', [['やめる', 'btn-secondary', "closePanel('modal-export')"], write('入れ替える', 'btn-primary', 'replace')]);
+    case 'exists': {
+      const same = ev.blocks.find(x => x.total === app.total && x.qty === app.qty);
+      return drawExport(`${day}は、もう表に入っています`, head + twoSums('会計の表', same || b, 'このマルシェ', app)
+        + `<p>${same ? '金額も個数も同じなので、手で写した分だと思います。' : '金額か個数が違います。別のマルシェの分かもしれません。'}</p>`,
+        same ? [write('別の分として足す', 'btn-secondary', 'append'), write('もう入っている（足さない）', 'btn-primary', 'link')]
+             : [write('もう入っている（足さない）', 'btn-secondary', 'link'), write('別の分として足す', 'btn-primary', 'append')]);
+    }
+    case 'edited': return drawExport('会計の表が、手で直されています', head + twoSums('会計の表', b, 'アプリの記録', app) + '<p>会計の表を正しいものとしています。ふつうは「表のままにする」で大丈夫です。</p>', [write('アプリの内容に入れ替える', 'btn-secondary', 'replace'), write('表のままにする', 'btn-primary', 'link')]);
+    case 'missing': return drawExport('前に書き出した分が、表に見つかりません', head + '<p>表から消されたか、日付が変わったようです。</p>' + itemsTable(items), [CLOSE, write('もう一度足す', 'btn-primary', 'append')]);
+  }
+}
+async function writeExport(mode) {
+  const p = exportPayload(exportMarche);
+  const buttons = document.getElementById('export-buttons');
+  buttons.querySelectorAll('button').forEach(b => { b.disabled = true; }); // 2回押しを防ぐ
+  let res;
+  try { res = await linkApi('write', { ...p, mode, token: exportToken }); }
+  catch (e) {
+    if (e.code && e.code !== 'error') { const x = linkProblem(e.code); return drawExport(x.title, `<p>${x.text}</p>`, [CLOSE]); }
+    return drawExport('書き出せたか確認できませんでした', '<p>途中で止まりました。もう一度押すと、表に入っているかを確かめてから進みます。二重には入りません。</p>', [CLOSE, ['もう一度確かめる', 'btn-primary', 'checkExport()']]);
+  }
+  if (!res.ok) return checkExport(); // 押すまでの間に表が変わっていた
+  await syncSheet();
+  const text = { append: '会計の表の一番下に足しました。', replace: 'このマルシェの分を入れ替えました。', link: '表はそのままにしました。' }[mode];
+  drawExport(mode === 'link' ? '確認しました' : '書き出しました', `<p class="export-lead"><b>${escapeHtml(p.name)}</b></p><p>${text}</p><div class="two-sums one"><div><small>会計の表の売上</small><b>${yen(res.total)}</b><span>${res.qty}個</span></div></div>`, [CLOSE]);
+}
+
 ensureRegulars();
 renderHome();
+syncSheet();
 
 // 開いたまま日付が変わっても、次に見たときに「開催中」などが正しくなるようにする
 document.addEventListener('visibilitychange', () => {
