@@ -469,6 +469,16 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .left-check input { width: 24px; height: 24px; flex-shrink: 0; }
 .link-line { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* === 控えと戻す === */
+#modal-restore .modal { max-width: 620px; }
+#restore-lead { font-size: 16px; line-height: 1.7; color: var(--text-2); }
+#restore-list { max-height: 50vh; overflow-y: auto; margin: 8px 0 16px; }
+.restore-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.restore-row .btn { min-height: 52px; padding: 0 22px; }
+.fresh-hint { display: grid; gap: 8px; margin-bottom: 14px; padding: 18px; font-size: 15px; line-height: 1.6; }
+.fresh-hint span { color: var(--text-2); }
+.fresh-hint .btn { min-height: 50px; }
+
 /* === 書き出し === */
 #modal-export .modal { max-width: 560px; }
 #export-body p { font-size: 16px; line-height: 1.7; color: var(--text-2); margin-bottom: 10px; }
@@ -802,6 +812,15 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
   </div>
 </div>
 
+<div class="modal-backdrop" id="modal-restore">
+  <div class="modal">
+    <h3 id="restore-title"></h3>
+    <p id="restore-lead"></p>
+    <div id="restore-list"></div>
+    <button class="btn btn-secondary btn-block" id="restore-close" onclick="closePanel('modal-restore')">閉じる</button>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="modal-export">
   <div class="modal">
     <h3 id="export-title"></h3>
@@ -951,7 +970,7 @@ function loadData() {
     return { marches: [], activeMarcheId: null };
   }
 }
-function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); }
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); scheduleBackup(); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 const state = {
@@ -1001,12 +1020,12 @@ function renderHome() {
   document.getElementById('home-left').innerHTML = renderDashboard(marches);
   const list = document.getElementById('marche-list');
   if (marches.length === 0) {
-    list.innerHTML = '<div class="card empty-note">まだマルシェがありません。<br>「新しいマルシェ」から始めてください。</div>';
+    list.innerHTML = freshHint() + '<div class="card empty-note">まだマルシェがありません。<br>「新しいマルシェ」から始めてください。</div>';
     return;
   }
   const group = (label, list) => list.length > 0 ? `<div class="section-label">${label}</div>${list.map(renderMarcheCard).join('')}` : '';
   const by = status => marches.filter(m => marcheStatus(m) === status);
-  list.innerHTML = group('開催中', by('today')) + group('準備中', by('before').reverse()) + group('このiPadの過去のマルシェ', by('after')); // 準備中は、日付の近い順
+  list.innerHTML = freshHint() + group('開催中', by('today')) + group('準備中', by('before').reverse()) + group('このiPadの過去のマルシェ', by('after')); // 準備中は、日付の近い順
 }
 function renderSpecs(stats) {
   return `<div class="trio">
@@ -1937,14 +1956,7 @@ function renderStats(marcheId) {
           <div class="day-items">${x.items.map(r => `<div><span>${escapeHtml(r.name)}</span><span>${r.qty}個</span></div>`).join('')}</div>
         </div>`).join('') || '<div class="empty-note">記録はありません</div>'}</div>
 
-      <div class="section-label">バックアップ</div>
-      <div class="group">
-        <div class="export-note">
-          すべてのデータをバックアップファイルとして保存します。<br>
-          万が一の備えとして、定期的にダウンロードしておくと安心です。
-        </div>
-        <button class="btn btn-tint btn-block" onclick="exportAllBackup()">全データをバックアップ</button>
-      </div>
+      ${cloudSection()}
     `;
   }
 }
@@ -2244,6 +2256,11 @@ const LINK_KEY = STORAGE_KEY + '-link';
 let linkCode = '';
 try { linkCode = localStorage.getItem(LINK_KEY) || ''; } catch (e) {}
 const isLinked = () => linkCode !== '';
+const currentCode = () => linkCode;
+function useLinkCode(text) { // ホーム画面のアイコンが覚えているコードでつなぐ
+  const c = readLinkCode(text);
+  if (c.url && c.word) { linkCode = c.url + '#' + c.word; localStorage.setItem(LINK_KEY, linkCode); }
+}
 async function linkApi(action, data, code) {
   try { return await callLink(action, data, code); }
   catch (e) { // 読むだけのときは、一時的な失敗なら1回だけ自動でやり直す。書くときは、確かめてから進めるので自動ではやらない
@@ -2293,7 +2310,7 @@ async function saveLink() {
     linkCode = code; localStorage.setItem(LINK_KEY, code);
     document.getElementById('link-code').value = '';
     closePanel('modal-link');
-    syncSheet();
+    setHomeUrl(); syncSheet(); openRestore(true); scheduleBackup();
   } catch (e) { msg.textContent = linkProblem(e.code).text; }
   btn.disabled = false;
 }
@@ -2327,6 +2344,7 @@ async function syncSheet(quiet) {
 function autoSync() {
   const on = id => document.getElementById(id).classList.contains('active');
   if (!document.hidden && (on('screen-home') || on('screen-stats'))) syncSheet(true);
+  if (cloud.pending) autoRestore(); else saveBackup(); // 消えていれば戻す。送り残しがあれば送る
 }
 setInterval(autoSync, 60000);
 document.addEventListener('visibilitychange', autoSync);
@@ -2628,9 +2646,190 @@ async function sendResults(m) {
   } catch (e) {} // 送れなくても、次に「書き出し」を押したときに送り直す
 }
 
+// ========================
+// 自動の控えと、戻す
+// アプリの中身(state.data)を丸ごと、Googleの「レジ売上」にiPadごとに控える。変わった分だけを送る
+// 消えたアプリを入れ直してつなぐと、控えから元の通りに戻す
+// ========================
+const CLOUD_KEY = STORAGE_KEY + '-cloud';
+const newCloud = () => ({ device: uid(), writer: uid(), saved: {}, at: 0, adopt: false });
+let cloud = null;
+try { cloud = JSON.parse(localStorage.getItem(CLOUD_KEY)); } catch (e) {}
+
+// ホーム画面のアイコンには、つなぐコードと控えの番号が付いたアドレスを覚えさせる(#より後ろは、外には送られない)
+// iPadの中身が勝手に消えても、アイコンのアドレスは残るので、開いただけで自分の控えを見つけて戻せる
+const homeKey = (() => {
+  const q = new URLSearchParams(location.hash.slice(1)), device = q.get('d') || '';
+  return { code: q.get('k') || '', device: /^[\w-]{1,60}$/.test(device) ? device : '' };
+})();
+const isHomeApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (!isLinked() && homeKey.code) useLinkCode(homeKey.code);
+const wasWiped = localStorage.getItem(STORAGE_KEY) === null; // 中身がない = 消えたか、入れたばかり
+if (!cloud || !cloud.device) cloud = { ...newCloud(), ...(homeKey.device ? { device: homeKey.device } : {}), pending: !!homeKey.device };
+else if (wasWiped) cloud.pending = true;
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} // 勝手に消さないように、iPadに頼んでおく
+// Safariで開いているとき、「ホーム画面に追加」すると上のアドレスが入るようにする
+function setHomeUrl() {
+  if (!isHomeApp) history.replaceState(null, '', `${location.pathname}#k=${encodeURIComponent(currentCode())}&d=${cloud.device}`);
+}
+let cloudBusy = false;
+let cloudError = '';
+let cloudTimer = 0;
+const keepCloud = () => localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud));
+// 入れたばかりで、まだ何も記録していないアプリか(見本のマルシェだけ)
+const isFreshApp = () => state.data.marches.every(m => (m.orders || []).length === 0 && /^サンプル/.test(m.name || ''));
+
+function textHash(s) { // 中身が変わったかを見る印
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return s.length + '-' + (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+// マルシェは1つずつ、残り(基本メニューなど)は _base に分ける
+function cloudParts() {
+  const parts = state.data.marches.map(m => ({ id: m.id, text: JSON.stringify(m) }));
+  parts.push({ id: '_base', text: JSON.stringify({ ...state.data, marches: state.data.marches.map(m => m.id) }) });
+  return parts.map(p => ({ ...p, hash: textHash(p.text) }));
+}
+function joinParts(base, items) {
+  const data = JSON.parse(base), byId = new Map(items.map(x => [x.id, x.text]));
+  data.marches = data.marches.map(id => { if (!byId.has(id)) throw new Error('控えが足りない'); return JSON.parse(byId.get(id)); });
+  return data;
+}
+function scheduleBackup() {
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(saveBackup, 5000); // 続けて操作している間は待って、まとめて送る
+}
+async function saveBackup() {
+  if (cloudBusy || cloud.pending || !isLinked() || isFreshApp()) return;
+  const send = cloudParts().filter(p => cloud.saved[p.id] !== p.hash || (cloud.adopt && p.id === '_base'));
+  if (send.length === 0) return;
+  cloudBusy = true;
+  keepCloud(); // 送る前に番号を覚えておく。途中で閉じても、次に同じiPadとして続けられる
+  const ids = new Set(state.data.marches.map(m => m.id).concat('_base'));
+  const sorted = [...state.data.marches].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const summary = { count: sorted.length, names: sorted.slice(0, 3).map(m => m.name || '(無題)'), total: sorted.reduce((n, m) => n + calcMarcheStats(m).totalSales, 0) };
+  const body = () => ({ device: cloud.device, writer: cloud.writer, adopt: cloud.adopt, summary, items: send.map(({ id, text }) => ({ id, text })) });
+  let again = false;
+  try {
+    const res = await linkApi('save', body());
+    if (res.taken) { // この控えは、別のiPadが引き継いだ。自分の分は新しく作る
+      cloud = newCloud(); again = true;
+    } else {
+      send.forEach(p => { cloud.saved[p.id] = p.hash; });
+      Object.keys(cloud.saved).forEach(id => { if (!ids.has(id)) delete cloud.saved[id]; });
+      cloud.at = res.at; cloud.adopt = false;
+    }
+    cloudError = ''; keepCloud();
+  } catch (e) { cloudError = e.code || 'offline'; } // 送れなかった分は、次の機会にまた送る
+  cloudBusy = false;
+  const line = document.getElementById('cloud-status');
+  if (line) line.textContent = cloudStatusLine();
+  if (again) saveBackup();
+}
+const shortTime = ts => { const d = new Date(ts); return `${d.getMonth() + 1}月${d.getDate()}日 ${formatClock(ts)}`; };
+function cloudStatusLine() {
+  if (!isLinked()) return '会計の表につなぐと、アプリの中身を自動で控えます。アプリが消えても、元に戻せるようになります。';
+  if (cloudError === 'error' && !cloud.at) return '自動の控えは、まだ使えません（受付を新しくすると使えます）。';
+  if (!cloud.at) return isFreshApp() ? 'まだ控えるものがありません。' : 'これから自動で控えます。';
+  return `アプリの中身を自動で控えています（最後：${shortTime(cloud.at)}）。` + (isHomeApp && homeKey.code && homeKey.device === cloud.device
+    ? '中身が勝手に消えても、次に開いたときに自動で戻ります。'
+    : isHomeApp ? '中身が消えたときは、つなぎ直すと戻せます。' : 'このまま「ホーム画面に追加」すると、中身が勝手に消えても自動で戻るアプリになります。');
+}
+function cloudSection() {
+  return `<div class="section-label">アプリの控え</div>
+      <div class="group">
+        <div class="export-note" id="cloud-status">${cloudStatusLine()}</div>
+        <div class="export-actions">
+          <button class="btn btn-tint" onclick="openRestore()" ${isLinked() ? '' : 'disabled'}>控えから戻す</button>
+          <button class="btn btn-tint" onclick="exportAllBackup()">ファイルに保存</button>
+        </div>
+      </div>`;
+}
+// 中身が消えていたら、何も聞かずに自分の控えから戻す。ネットがなければ、つながったときに戻す
+async function autoRestore() {
+  if (!cloud.pending || cloudBusy || !isLinked()) return;
+  cloudBusy = true;
+  try {
+    const got = await linkApi('load', { device: cloud.device });
+    if (got.none) cloud.pending = false; // 控えがない = 本当に新しいアプリ
+    else {
+      const data = joinParts(got.base, got.items), have = new Set(data.marches.map(m => m.id));
+      // 戻すまでの間に作ったマルシェは残す(見本だけは除く)
+      const made = state.data.marches.filter(m => !have.has(m.id) && !((m.orders || []).length === 0 && /^サンプル/.test(m.name || '')));
+      state.data = { ...data, marches: data.marches.concat(made) };
+      cloud = { ...newCloud(), device: cloud.device, adopt: true, at: got.at };
+      got.items.filter(x => have.has(x.id)).forEach(x => { cloud.saved[x.id] = textHash(x.text); });
+      cloud.saved._base = textHash(got.base);
+      saveData(); refreshLinkedViews(); showToast('前の記録を、自動で戻しました');
+    }
+    cloudError = ''; keepCloud();
+  } catch (e) { cloudError = e.code || 'offline'; }
+  cloudBusy = false;
+  if (!cloud.pending) { setHomeUrlIfNeeded(); saveBackup(); }
+}
+function setHomeUrlIfNeeded() { if (homeKey.code) setHomeUrl(); }
+// 入れ直したばかりのアプリに出す案内
+function freshHint() {
+  return isFreshApp() && (cloud.pending && isLinked()) ? '<div class="card fresh-hint"><b>前の記録を戻しています…</b><span>ネットにつながると、自動で戻ります。</span></div>' : isFreshApp() && !isLinked() ? '<div class="card fresh-hint"><b>前に使っていたアプリの続きから始める</b><span>会計の表につなぐと、マルシェの一覧や履歴を元に戻せます。</span><button class="btn btn-primary btn-block" onclick="openLink()">つないで戻す</button></div>' : '';
+}
+
+// ------------------------
+// 戻す画面
+// ------------------------
+let restoreParts = null;
+function drawRestore(title, lead, rows, close) {
+  document.getElementById('restore-title').textContent = title;
+  document.getElementById('restore-lead').textContent = lead;
+  document.getElementById('restore-list').innerHTML = rows;
+  document.getElementById('restore-close').textContent = close || '閉じる';
+  document.getElementById('modal-restore').classList.add('show');
+}
+const restoreRow = (name, note, action, label) => `<div class="restore-row"><div><div class="tasting-name">${escapeHtml(name)}</div><div class="tasting-count">${escapeHtml(note)}</div></div><button class="btn btn-primary" onclick="${action}">${label}</button></div>`;
+// auto = つないだ直後。入れたばかりのアプリで、控えがあるときだけ出す
+async function openRestore(auto) {
+  if (!auto) drawRestore('控えから戻す', '控えを探しています…', '');
+  let list;
+  try { list = (await linkApi('backups')).list; }
+  catch (e) { if (!auto) drawRestore('控えから戻す', e.code === 'error' ? '自動の控えは、まだ使えません（受付を新しくすると使えます）。' : linkProblem(e.code).text, ''); return; }
+  if (list.length === 0) { if (!auto) drawRestore('控えから戻す', '控えがまだありません。', ''); return; }
+  const fresh = isFreshApp();
+  if (auto && !fresh) return;
+  const rows = list.map(x => restoreRow(`${x.summary.names.join('、')}${x.summary.count > 3 ? ' など' : ''}（${x.summary.count}件）${x.device === cloud.device ? '・このiPad' : ''}`,
+    `売上 ¥${x.summary.total.toLocaleString()}・最後の控え ${shortTime(x.at)}`, `restoreFrom('${x.device}')`, fresh ? '戻す' : '中を見る')).join('');
+  drawRestore(fresh ? '前のアプリの控えがあります' : '控えから戻す',
+    fresh ? 'マルシェの一覧、取引の履歴、基本メニューが、元の通りに戻ります。' : '今このiPadにないマルシェを、1つずつ戻せます。今あるものは変わりません。', rows, fresh ? '新しく始める' : '閉じる');
+}
+async function restoreFrom(device) {
+  drawRestore('控えから戻す', '読み込んでいます…', '');
+  let got, data;
+  try { got = await linkApi('load', { device }); data = joinParts(got.base, got.items); }
+  catch (e) { return drawRestore('戻せませんでした', e.code === undefined ? '控えを最後まで読めませんでした。このiPadの中身は変えていません。' : linkProblem(e.code).text, ''); }
+  if (!isFreshApp()) { // 使っているアプリでは、今ないマルシェだけを選んで足す(アプリで消したものも出る)
+    restoreParts = got.items.filter(x => !state.data.marches.some(m => m.id === x.id)).map(x => JSON.parse(x.text));
+    return drawMissing();
+  }
+  // 入れたばかりのアプリ: 控えと同じ中身にして、続きの控えを引き継ぐ
+  state.data = data;
+  cloud = { ...newCloud(), device, adopt: true, at: got.at };
+  cloudParts().forEach(p => { cloud.saved[p.id] = p.hash; });
+  keepCloud(); saveData(); setHomeUrl();
+  state.currentMarcheId = null; goHome(); saveBackup();
+  drawRestore('元に戻しました', `マルシェ ${data.marches.length}件と、履歴、基本メニューを戻しました。${isHomeApp ? '' : '続けて、共有のマークから「ホーム画面に追加」を押してください。'}`, '');
+}
+function drawMissing() {
+  drawRestore('控えから戻す', restoreParts.length ? 'このiPadにないマルシェです。' : 'このiPadにないマルシェは、ありませんでした。',
+    restoreParts.map((m, i) => restoreRow(m.name || '(無題)', `${m.date ? formatDate(m.date) : '日付なし'}・売上 ¥${calcMarcheStats(m).totalSales.toLocaleString()}`, `restoreOne(${i})`, '戻す')).join(''));
+}
+function restoreOne(i) {
+  state.data.marches.push(restoreParts.splice(i, 1)[0]);
+  saveData(); refreshLinkedViews(); drawMissing(); showToast('戻しました');
+}
+
 ensureRegulars();
 renderHome();
 syncSheet();
+autoRestore();
 
 // 開いたまま日付が変わっても、次に見たときに「開催中」などが正しくなるようにする
 document.addEventListener('visibilitychange', () => {
