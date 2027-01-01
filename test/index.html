@@ -483,6 +483,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .marche-card .link-line { margin-top: 6px; }
 .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px auto 0; width: 100%; font-size: 15px; color: var(--text-2); }
 .sheet-bar .btn { min-height: 46px; }
+.sheet-btns { display: flex; gap: 10px; flex-shrink: 0; }
 .day-items { margin-top: 10px; font-size: 14px; line-height: 1.7; color: var(--text-2); }
 .day-items div { display: flex; justify-content: space-between; gap: 10px; }
 
@@ -1924,7 +1925,7 @@ function renderStats(marcheId) {
         <div class="tint tint-green"><div class="tint-label">${icon('bag')}販売</div><div class="tint-num">${hist.reduce((n, x) => n + x.s.itemsSold, 0)}個</div></div>
         <div class="tint tint-aqua"><div class="tint-label">${icon('person')}お客様</div><div class="tint-num">${totalCustomers}人</div><div class="tint-foot">アプリで会計した分</div></div>
       </div>
-      <div class="sheet-bar"><span id="sheet-status">${sheetStatusLine()}</span>${isLinked() && sheetError !== 'word' ? `<button class="btn btn-outline" onclick="syncSheet()" ${sheetBusy ? 'disabled' : ''}>表を読み直す</button>` : '<button class="btn btn-primary" onclick="openLink()">会計の表につなぐ</button>'}</div>
+      <div class="sheet-bar"><span id="sheet-status">${sheetStatusLine()}</span><span class="sheet-btns">${isLinked() && sheetError ? '<button class="btn btn-outline" onclick="openLink()">つなぎ直す</button>' : ''}${isLinked() ? `<button class="btn btn-outline" onclick="syncSheet()" ${sheetBusy ? 'disabled' : ''}>表を読み直す</button>` : '<button class="btn btn-primary" onclick="openLink()">会計の表につなぐ</button>'}</span></div>
       <div class="section-label">日ごとの売上</div>
       <div class="stats-list">${hist.map(x => `
         <div class="marche-card" ${x.local ? `onclick="openMarcheStats('${x.local.id}')"` : ''}>
@@ -2243,15 +2244,27 @@ let linkCode = '';
 try { linkCode = localStorage.getItem(LINK_KEY) || ''; } catch (e) {}
 const isLinked = () => linkCode !== '';
 async function linkApi(action, data, code) {
+  try { return await callLink(action, data, code); }
+  catch (e) { // 読むだけのときは、一時的な失敗なら1回だけ自動でやり直す。書くときは、確かめてから進めるので自動ではやらない
+    if (action === 'write' || !navigator.onLine || !['', 'broken'].includes(e.code)) throw e;
+    await new Promise(r => setTimeout(r, 1500));
+    return callLink(action, data, code);
+  }
+}
+async function callLink(action, data, code) {
   const [url, word] = (code || linkCode).split('#');
   if (!url) { const e = new Error('unlinked'); e.code = 'unlinked'; throw e; }
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
-  let j;
+  // ブラウザが投げるエラーには、独自の番号(code)が付くことがある。そのまま使わず、自分で決めた言葉に置き換える
+  const problem = code => Object.assign(new Error(code), { code });
+  let text;
   try {
     const res = await fetch(url, { method: 'POST', body: JSON.stringify({ word, action, data: data || {} }), signal: stop.signal });
-    j = await res.json();
-  } finally { clearTimeout(timer); }
-  if (!j.ok) { const e = new Error(j.error); e.code = j.error; throw e; }
+    text = await res.text();
+  } catch (e) { throw problem(stop.signal.aborted ? 'slow' : ''); } finally { clearTimeout(timer); }
+  let j;
+  try { j = JSON.parse(text); } catch (e) { throw problem('broken'); } // 受付ではなく、Googleのエラーのページが返ってきた
+  if (!j.ok) throw problem(j.error || 'error');
   return j.data;
 }
 // 受付のURLと合言葉(WORD)を、続けて貼ったものから取り出す。順番や、間の空白・改行は気にしない
@@ -2377,6 +2390,9 @@ function linkProblem(code) {
     word: { title: '合言葉が違います', text: '合言葉が違うか、新しくなっています。もう一度つなぎ直してください。' },
     busy: { title: 'ほかのiPadが書き出しています', text: '少し待ってから、もう一度押してください。' },
     memo: { title: '自動では入れ替えられません', text: '会計の表のこの日の行に、メモなどが書かれています。消してしまわないように止めました。会計の表を手で直してください。' },
+    slow: { title: '返事に時間がかかっています', text: '少し待ってから、もう一度押してください。二重には入りません。' },
+    broken: { title: '受付が動いていません', text: 'お母様のGoogleアカウントにある「レジアプリの受付」のコードか、デプロイの設定を確認してください。' },
+    setup: { title: '受付の準備が終わっていません', text: '「レジアプリの受付」で setup を1回動かしてください。' },
     sheet: { title: '会計の表が見つかりません', text: '「菓子製造の覚書」のシートの名前が変わっていないか、確認してください。' },
     '': { title: 'ネットにつながっていません', text: 'ネットにつながる場所で、もう一度押してください。' },
   }[code || ''] || { title: '会計の表を読めませんでした', text: '少し待ってから、もう一度押してください。' };
@@ -2446,7 +2462,7 @@ async function writeExport(mode) {
   let res;
   try { res = await linkApi('write', { ...p, mode, token: exportToken }); }
   catch (e) {
-    if (e.code && e.code !== 'error') { const x = linkProblem(e.code); return drawExport(x.title, `<p>${x.text}</p>`, [CLOSE]); }
+    if (e.code && !['error', 'slow', 'broken'].includes(e.code)) { const x = linkProblem(e.code); return drawExport(x.title, `<p>${x.text}</p>`, [CLOSE]); }
     return drawExport('書き出せたか確認できませんでした', '<p>途中で止まりました。もう一度押すと、表に入っているかを確かめてから進みます。二重には入りません。</p>', [CLOSE, ['もう一度確かめる', 'btn-primary', 'checkExport()']]);
   }
   if (!res.ok) return checkExport(); // 押すまでの間に表が変わっていた
